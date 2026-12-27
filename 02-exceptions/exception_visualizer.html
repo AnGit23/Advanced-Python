@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Exceptions — Visual Guide</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d2e;
+    --surface2: #242740;
+    --border: #2e3250;
+    --text: #e2e4f0;
+    --text-muted: #8b8fa8;
+    --accent-blue: #4f8ef7;
+    --accent-orange: #f7944f;
+    --accent-green: #4fdb94;
+    --accent-red: #f74f6a;
+    --accent-purple: #a855f7;
+    --accent-yellow: #f7d94f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 32px 40px 24px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 1.6rem; font-weight: 700; }
+  header p { color: var(--text-muted); margin-top: 6px; font-size: 0.95rem; }
+  nav { display: flex; gap: 8px; padding: 16px 40px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab { padding: 8px 20px; border-radius: 6px; cursor: pointer; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); font-size: 0.88rem; font-weight: 500; transition: all 0.2s; }
+  .tab:hover { border-color: var(--accent-blue); color: var(--text); }
+  .tab.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+  .panel { display: none; padding: 36px 40px; }
+  .panel.active { display: block; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+  h3 { font-size: 0.95rem; font-weight: 600; color: var(--text-muted); margin-bottom: 14px; }
+  p { color: var(--text-muted); line-height: 1.65; margin-bottom: 16px; font-size: 0.93rem; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 24px; }
+  .sap { background: rgba(79,219,148,0.07); border-left: 3px solid var(--accent-green); border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 16px 0; font-size: 0.88rem; }
+  .sap strong { color: var(--accent-green); }
+  code { background: var(--surface2); border-radius: 4px; padding: 1px 7px; font-family: 'Consolas', monospace; font-size: 0.84em; color: var(--accent-blue); }
+  .btn { padding: 9px 20px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+  .btn-primary { background: var(--accent-blue); color: #fff; }
+  .btn-primary:hover { background: #3b7de8; }
+  .btn-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  @media (max-width: 700px) { header, nav, .panel { padding-left: 20px; padding-right: 20px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Python Exceptions — Visual Guide</h1>
+  <p>Chapter 02 · python-learning · Interactive diagrams for theory.md</p>
+</header>
+<nav>
+  <div class="tab active" onclick="showPanel('flow')">Exception Flow</div>
+  <div class="tab" onclick="showPanel('hierarchy')">Exception Hierarchy</div>
+  <div class="tab" onclick="showPanel('compare')">Specific vs Broad</div>
+  <div class="tab" onclick="showPanel('pipeline')">AI Pipeline Patterns</div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 1 — EXCEPTION FLOW
+══════════════════════════════════════════════════════ -->
+<div id="panel-flow" class="panel active">
+  <h2>Exception Flow — try / except / else / finally</h2>
+  <p>Click a scenario to trace the execution path through the try block. Watch which blocks execute and which are skipped.</p>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="runFlow('success')">Success (no error)</button>
+    <button class="btn" style="background:var(--surface2);border:1px solid var(--accent-red);color:var(--accent-red)" onclick="runFlow('known')">Known error (ZeroDivisionError)</button>
+    <button class="btn" style="background:var(--surface2);border:1px solid var(--accent-orange);color:var(--accent-orange)" onclick="runFlow('unknown')">Unexpected error</button>
+  </div>
+
+  <div class="box" style="padding: 20px 24px;">
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start">
+      <!-- code column -->
+      <div id="flow-code" style="font-family:'Consolas',monospace;font-size:0.86rem;line-height:2">
+        <div id="fl0" class="fl" style="color:var(--text-muted)">conn = open_rfc_connection()</div>
+        <div id="fl1" class="fl" style="color:var(--accent-blue);font-weight:600">try:</div>
+        <div id="fl2" class="fl" style="padding-left:24px;color:var(--text-muted)">    result = conn.query("ACDOCA", company_code)</div>
+        <div id="fl3" class="fl" style="padding-left:24px;color:var(--text-muted)">    amount = float(result["balance"])</div>
+        <div id="fl4" class="fl" style="color:var(--accent-red)">except ZeroDivisionError as e:</div>
+        <div id="fl5" class="fl" style="padding-left:24px;color:var(--text-muted)">    log.error(f"Division error: {e}")</div>
+        <div id="fl6" class="fl" style="color:var(--accent-orange)">except Exception as e:</div>
+        <div id="fl7" class="fl" style="padding-left:24px;color:var(--text-muted)">    log.error(f"Unexpected: {e}")</div>
+        <div id="fl8" class="fl" style="color:var(--accent-green)">else:</div>
+        <div id="fl9" class="fl" style="padding-left:24px;color:var(--text-muted)">    db.save(company_code, amount)</div>
+        <div id="fl10" class="fl" style="color:var(--accent-yellow)">finally:</div>
+        <div id="fl11" class="fl" style="padding-left:24px;color:var(--text-muted)">    conn.close()</div>
+      </div>
+      <!-- trace column -->
+      <div>
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;font-weight:600">EXECUTION TRACE</div>
+        <div id="flow-trace" style="background:var(--surface2);border-radius:8px;padding:14px;min-height:220px;font-size:0.82rem;line-height:1.9;font-family:'Consolas',monospace">
+          <span style="color:var(--text-muted)">← Click a scenario</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Execution order diagram</h3>
+    <svg width="100%" viewBox="0 0 680 180" style="max-width:680px;display:block;margin:auto">
+      <defs>
+        <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#4f8ef7"/>
+        </marker>
+        <marker id="arr-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#4fdb94"/>
+        </marker>
+        <marker id="arr-r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#f74f6a"/>
+        </marker>
+      </defs>
+
+      <!-- try block -->
+      <rect x="20" y="10" width="90" height="36" rx="6" fill="rgba(79,142,247,0.1)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <text x="65" y="33" text-anchor="middle" fill="#4f8ef7" font-size="12" font-weight="600">try</text>
+
+      <!-- success path: try → else → finally -->
+      <line x1="110" y1="28" x2="145" y2="28" stroke="#4fdb94" stroke-width="1.5" marker-end="url(#arr-g)"/>
+      <rect x="145" y="10" width="90" height="36" rx="6" fill="rgba(79,219,148,0.1)" stroke="#4fdb94" stroke-width="1.5"/>
+      <text x="190" y="33" text-anchor="middle" fill="#4fdb94" font-size="12" font-weight="600">else</text>
+      <text x="130" y="20" text-anchor="middle" fill="#4fdb94" font-size="9">success</text>
+      <line x1="235" y1="28" x2="270" y2="28" stroke="#4fdb94" stroke-width="1.5" marker-end="url(#arr-g)"/>
+
+      <!-- error path: try → except → finally -->
+      <line x1="65" y1="46" x2="65" y2="80" stroke="#f74f6a" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <line x1="65" y1="80" x2="145" y2="80" stroke="#f74f6a" stroke-width="1.5" marker-end="url(#arr-r)"/>
+      <rect x="145" y="62" width="90" height="36" rx="6" fill="rgba(247,77,106,0.1)" stroke="#f74f6a" stroke-width="1.5"/>
+      <text x="190" y="85" text-anchor="middle" fill="#f74f6a" font-size="12" font-weight="600">except</text>
+      <text x="100" y="77" text-anchor="middle" fill="#f74f6a" font-size="9">error raised</text>
+      <line x1="235" y1="80" x2="270" y2="80" stroke="#f74f6a" stroke-width="1.5" marker-end="url(#arr-r)"/>
+      <line x1="270" y1="80" x2="270" y2="52" stroke="#f74f6a" stroke-width="1.5" marker-end="url(#arr-r)"/>
+
+      <!-- finally block -->
+      <rect x="270" y="10" width="90" height="70" rx="6" fill="rgba(247,217,79,0.1)" stroke="#f7d94f" stroke-width="1.5"/>
+      <text x="315" y="40" text-anchor="middle" fill="#f7d94f" font-size="12" font-weight="600">finally</text>
+      <text x="315" y="58" text-anchor="middle" fill="#8b8fa8" font-size="9">ALWAYS</text>
+      <text x="315" y="70" text-anchor="middle" fill="#8b8fa8" font-size="9">runs</text>
+
+      <!-- continue -->
+      <line x1="360" y1="45" x2="410" y2="45" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <rect x="410" y="27" width="110" height="36" rx="6" fill="var(--surface2)" stroke="var(--border)" stroke-width="1"/>
+      <text x="465" y="45" text-anchor="middle" fill="var(--text-muted)" font-size="11">Program</text>
+      <text x="465" y="58" text-anchor="middle" fill="var(--text-muted)" font-size="11">continues</text>
+
+      <!-- legend -->
+      <line x1="20" y1="150" x2="45" y2="150" stroke="#4fdb94" stroke-width="2"/>
+      <text x="50" y="154" fill="#4fdb94" font-size="10">success path</text>
+      <line x1="130" y1="150" x2="155" y2="150" stroke="#f74f6a" stroke-width="2" stroke-dasharray="4,3"/>
+      <text x="160" y="154" fill="#f74f6a" font-size="10">error path</text>
+      <text x="20" y="175" fill="var(--text-muted)" font-size="10">else only on success · finally on both · except only on error</text>
+    </svg>
+  </div>
+
+  <div class="sap">
+    <strong>SAP FI context:</strong> ABC Ltd's AI classifier queries ACDOCA for the invoice posting date before classification. The <code>try</code> block makes the RFC call. The <code>else</code> block submits the invoice to the LLM (only makes sense if the RFC call worked). The <code>finally</code> block closes the RFC connection — this runs whether the RFC call succeeded, failed, or even if the LLM call in <code>else</code> raised an exception.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 2 — EXCEPTION HIERARCHY
+══════════════════════════════════════════════════════ -->
+<div id="panel-hierarchy" class="panel">
+  <h2>Python Exception Hierarchy</h2>
+  <p>Click any exception to see when it is raised and what code triggers it. The hierarchy determines what <code>except</code> catches — catching a parent catches all its children too.</p>
+
+  <div class="box" style="padding:20px">
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:20px">
+      <!-- tree -->
+      <div id="hier-tree" style="font-family:'Consolas',monospace;font-size:0.82rem;line-height:2.1">
+        <div class="node" data-id="base" onclick="showNode('base')" style="color:#a855f7;cursor:pointer;font-weight:700">BaseException</div>
+        <div style="padding-left:20px">
+          <div class="node" data-id="sysexit" onclick="showNode('sysexit')" style="color:var(--text-muted);cursor:pointer">├── SystemExit</div>
+          <div class="node" data-id="kbi" onclick="showNode('kbi')" style="color:var(--text-muted);cursor:pointer">├── KeyboardInterrupt</div>
+          <div class="node" data-id="exc" onclick="showNode('exc')" style="color:var(--accent-blue);cursor:pointer;font-weight:600">└── Exception  ← catch here for most cases</div>
+          <div style="padding-left:20px">
+            <div class="node" data-id="arith" onclick="showNode('arith')" style="color:var(--text-muted);cursor:pointer">├── ArithmeticError</div>
+            <div style="padding-left:20px">
+              <div class="node" data-id="zdiv" onclick="showNode('zdiv')" style="color:var(--accent-red);cursor:pointer">│   ├── ZeroDivisionError</div>
+              <div class="node" data-id="overflow" onclick="showNode('overflow')" style="color:var(--text-muted);cursor:pointer">│   └── OverflowError</div>
+            </div>
+            <div class="node" data-id="lookup" onclick="showNode('lookup')" style="color:var(--text-muted);cursor:pointer">├── LookupError</div>
+            <div style="padding-left:20px">
+              <div class="node" data-id="key" onclick="showNode('key')" style="color:var(--accent-orange);cursor:pointer">│   ├── KeyError</div>
+              <div class="node" data-id="idx" onclick="showNode('idx')" style="color:var(--accent-orange);cursor:pointer">│   └── IndexError</div>
+            </div>
+            <div class="node" data-id="val" onclick="showNode('val')" style="color:var(--accent-yellow);cursor:pointer">├── ValueError</div>
+            <div style="padding-left:20px">
+              <div class="node" data-id="json" onclick="showNode('json')" style="color:var(--accent-yellow);cursor:pointer">│   └── json.JSONDecodeError</div>
+            </div>
+            <div class="node" data-id="type" onclick="showNode('type')" style="color:var(--text-muted);cursor:pointer">├── TypeError</div>
+            <div class="node" data-id="attr" onclick="showNode('attr')" style="color:var(--text-muted);cursor:pointer">├── AttributeError</div>
+            <div class="node" data-id="fnf" onclick="showNode('fnf')" style="color:var(--text-muted);cursor:pointer">├── FileNotFoundError</div>
+            <div class="node" data-id="conn" onclick="showNode('conn')" style="color:var(--accent-blue);cursor:pointer">├── ConnectionError</div>
+            <div class="node" data-id="timeout" onclick="showNode('timeout')" style="color:var(--accent-blue);cursor:pointer">├── TimeoutError</div>
+            <div class="node" data-id="runtime" onclick="showNode('runtime')" style="color:var(--text-muted);cursor:pointer">└── RuntimeError</div>
+            <div style="padding-left:20px">
+              <div class="node" data-id="recurse" onclick="showNode('recurse')" style="color:var(--text-muted);cursor:pointer">    └── RecursionError</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- detail panel -->
+      <div>
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;font-weight:600">DETAILS</div>
+        <div id="hier-detail" style="background:var(--surface2);border-radius:8px;padding:16px;min-height:300px;font-size:0.84rem;line-height:1.75">
+          <span style="color:var(--text-muted)">← Click any exception</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sap">
+    <strong>SAP FI rule:</strong> When the ABC Ltd classifier catches LLM API failures, it catches the specific SDK exception types (e.g., <code>openai.RateLimitError</code>), not <code>Exception</code>. This ensures only the expected failure mode is handled — a bug in the JSON parsing code is not accidentally swallowed by the network error handler.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 3 — SPECIFIC VS BROAD
+══════════════════════════════════════════════════════ -->
+<div id="panel-compare" class="panel">
+  <h2>Specific vs Broad Exception Catching</h2>
+  <p>Three versions of the same division code — evolving from no handling to correct specific handling. Click each version to see what happens when the user enters <code>'t'</code> as the denominator.</p>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="showVersion(1)">Version 1 — No handling</button>
+    <button class="btn" style="background:var(--surface2);border:1px solid var(--border);color:var(--text-muted)" onclick="showVersion(2)">Version 2 — Broad catch</button>
+    <button class="btn" style="background:var(--surface2);border:1px solid var(--accent-green);color:var(--accent-green)" onclick="showVersion(3)">Version 3 — Specific catch</button>
+  </div>
+
+  <div class="box" style="padding:20px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div>
+        <div id="cmp-title" style="font-size:0.9rem;font-weight:600;margin-bottom:12px;color:var(--accent-blue)">← Click a version</div>
+        <pre id="cmp-code" style="background:var(--surface2);border-radius:8px;padding:16px;font-size:0.82rem;line-height:1.8;color:var(--text-muted);overflow-x:auto;min-height:160px"></pre>
+      </div>
+      <div>
+        <div style="font-size:0.9rem;font-weight:600;margin-bottom:12px;color:var(--text-muted)">Output when b = 't'</div>
+        <pre id="cmp-output" style="background:var(--surface2);border-radius:8px;padding:16px;font-size:0.82rem;line-height:1.8;color:var(--text-muted);min-height:160px"></pre>
+        <div id="cmp-verdict" style="margin-top:14px;font-size:0.86rem;padding:12px 16px;border-radius:6px;border-left:3px solid var(--border)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>The ordering rule</h3>
+    <svg width="100%" viewBox="0 0 680 140" style="max-width:680px;display:block;margin:auto">
+      <text x="20" y="25" fill="var(--accent-red)" font-size="12" font-weight="600">✗ Wrong order — specific block is unreachable</text>
+      <rect x="20" y="38" width="130" height="30" rx="5" fill="rgba(247,77,106,0.1)" stroke="#f74f6a" stroke-width="1"/>
+      <text x="85" y="58" text-anchor="middle" fill="#f74f6a" font-size="11">except Exception</text>
+      <text x="165" y="58" fill="var(--text-muted)" font-size="10">→ catches ValueError</text>
+      <rect x="260" y="38" width="130" height="30" rx="5" fill="var(--surface2)" stroke="var(--border)" stroke-width="1"/>
+      <text x="325" y="58" text-anchor="middle" fill="var(--text-muted)" font-size="11">except ValueError</text>
+      <text x="400" y="58" fill="var(--accent-red)" font-size="10">← never reached</text>
+
+      <line x1="20" y1="90" x2="660" y2="90" stroke="var(--border)" stroke-width="1" stroke-dasharray="4,3"/>
+
+      <text x="20" y="110" fill="var(--accent-green)" font-size="12" font-weight="600">✓ Correct order — specific first, broad last</text>
+      <rect x="20" y="118" width="130" height="18" rx="4" fill="rgba(79,219,148,0.1)" stroke="#4fdb94" stroke-width="1"/>
+      <text x="85" y="131" text-anchor="middle" fill="#4fdb94" font-size="10">except ZeroDivisionError</text>
+      <rect x="165" y="118" width="100" height="18" rx="4" fill="rgba(79,219,148,0.1)" stroke="#4fdb94" stroke-width="1"/>
+      <text x="215" y="131" text-anchor="middle" fill="#4fdb94" font-size="10">except ValueError</text>
+      <rect x="280" y="118" width="100" height="18" rx="4" fill="rgba(247,217,79,0.1)" stroke="#f7d94f" stroke-width="1"/>
+      <text x="330" y="131" text-anchor="middle" fill="#f7d94f" font-size="10">except Exception</text>
+      <text x="390" y="131" fill="var(--text-muted)" font-size="10">← safety net only</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 4 — AI PIPELINE PATTERNS
+══════════════════════════════════════════════════════ -->
+<div id="panel-pipeline" class="panel">
+  <h2>AI Pipeline Exception Patterns</h2>
+  <p>Three patterns that every production AI backend needs. Click each to see the structure and the SAP FI scenario it handles.</p>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="showPattern('retry')">Retry with Backoff</button>
+    <button class="btn" style="background:var(--surface2);border:1px solid var(--border);color:var(--text-muted)" onclick="showPattern('batch')">Batch Isolation</button>
+    <button class="btn" style="background:var(--surface2);border:1px solid var(--border);color:var(--text-muted)" onclick="showPattern('chain')">Exception Chaining</button>
+  </div>
+
+  <div class="box">
+    <div id="pat-title" style="font-size:1rem;font-weight:600;color:var(--accent-blue);margin-bottom:4px">Retry with Exponential Backoff</div>
+    <div id="pat-sub" style="font-size:0.83rem;color:var(--text-muted);margin-bottom:16px">Rate limits and timeouts are expected. Retry with increasing wait times.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        <pre id="pat-code" style="background:var(--surface2);border-radius:8px;padding:16px;font-size:0.8rem;line-height:1.9;color:var(--text-muted);overflow-x:auto;min-height:200px"></pre>
+      </div>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:var(--text-muted);margin-bottom:10px">What happens</div>
+        <div id="pat-diagram" style="background:var(--surface2);border-radius:8px;padding:16px;min-height:200px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sap" id="pat-sap">
+    <strong>SAP FI context:</strong> Month-end close — the LLM classifier hits the OpenAI rate limit at peak volume (hundreds of invoices arriving at once). The retry handler waits 30s + jitter and tries again. The classifier keeps running automatically without manual intervention.
+  </div>
+</div>
+
+<script>
+  // ── Tab nav ──
+  function showPanel(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // ── Panel 1: flow animation ──
+  const flowLines = {
+    success: {
+      highlight: ['fl1','fl2','fl3','fl8','fl9','fl10','fl11'],
+      trace: [
+        {l:'try:', c:'#4f8ef7'}, {l:'  conn.query(...) ✓', c:'#4fdb94'},
+        {l:'  float(...) ✓', c:'#4fdb94'}, {l:'except ZDE: SKIPPED', c:'#555'},
+        {l:'except Exception: SKIPPED', c:'#555'}, {l:'else: ← runs (no error)', c:'#4fdb94'},
+        {l:'  db.save(...) ✓', c:'#4fdb94'}, {l:'finally: ← ALWAYS runs', c:'#f7d94f'},
+        {l:'  conn.close() ✓', c:'#f7d94f'}
+      ]
+    },
+    known: {
+      highlight: ['fl1','fl2','fl4','fl5','fl10','fl11'],
+      trace: [
+        {l:'try:', c:'#4f8ef7'}, {l:'  conn.query(...) → ZeroDivisionError!', c:'#f74f6a'},
+        {l:'  float(...) SKIPPED', c:'#555'}, {l:'except ZDE: ← matches!', c:'#f74f6a'},
+        {l:'  log.error("Division...") ✓', c:'#f74f6a'}, {l:'except Exception: SKIPPED', c:'#555'},
+        {l:'else: SKIPPED (error occurred)', c:'#555'}, {l:'finally: ← ALWAYS runs', c:'#f7d94f'},
+        {l:'  conn.close() ✓', c:'#f7d94f'}
+      ]
+    },
+    unknown: {
+      highlight: ['fl1','fl2','fl6','fl7','fl10','fl11'],
+      trace: [
+        {l:'try:', c:'#4f8ef7'}, {l:'  conn.query(...) → ConnectionError!', c:'#f7944f'},
+        {l:'  float(...) SKIPPED', c:'#555'}, {l:'except ZDE: no match', c:'#555'},
+        {l:'except Exception: ← catches it', c:'#f7944f'}, {l:'  log.error("Unexpected...") ✓', c:'#f7944f'},
+        {l:'else: SKIPPED (error occurred)', c:'#555'}, {l:'finally: ← ALWAYS runs', c:'#f7d94f'},
+        {l:'  conn.close() ✓', c:'#f7d94f'}
+      ]
+    }
+  };
+
+  function runFlow(scenario) {
+    // reset all
+    for (let i = 0; i <= 11; i++) {
+      const el = document.getElementById('fl' + i);
+      el.style.background = 'transparent';
+      el.style.borderRadius = '4px';
+      el.style.padding = '0 4px';
+      el.style.opacity = '0.4';
+    }
+    const f = flowLines[scenario];
+    f.highlight.forEach(id => {
+      const el = document.getElementById(id);
+      el.style.opacity = '1';
+      el.style.background = 'rgba(79,142,247,0.1)';
+    });
+    const tr = document.getElementById('flow-trace');
+    tr.innerHTML = f.trace.map(t => `<div style="color:${t.c}">${t.l}</div>`).join('');
+  }
+
+  // ── Panel 2: hierarchy ──
+  const nodes = {
+    base:    {name:'BaseException', color:'#a855f7', when:'Root of all exceptions. Rarely caught directly.', code:'# SystemExit, KeyboardInterrupt, GeneratorExit\n# catch only when you need to intercept program exit', sap:'Do not catch BaseException in the invoice classifier — it would suppress Ctrl+C and sys.exit() calls.'},
+    sysexit: {name:'SystemExit', color:'#a855f7', when:'Raised by sys.exit(). Signals intentional program termination.', code:'import sys\nsys.exit(0)   # clean exit\nsys.exit(1)   # error exit', sap:'Never catch SystemExit in AI pipelines — it prevents clean shutdown.'},
+    kbi:     {name:'KeyboardInterrupt', color:'#a855f7', when:'Ctrl+C pressed. Raised to allow graceful shutdown.', code:'try:\n    long_batch()\nexcept KeyboardInterrupt:\n    print("Interrupted — saving partial results")\n    save_progress()', sap:'Useful in long classification runs: catch KeyboardInterrupt to save partial results before the process stops.'},
+    exc:     {name:'Exception', color:'#4f8ef7', when:'Root of all "normal" exceptions. Use as a safety net only.', code:'try:\n    classify_invoice(text)\nexcept Exception as e:\n    log.error(f"Unexpected: {e}")\n    raise', sap:'Safety net for the invoice classifier: catches anything not handled by specific blocks above. Always log and re-raise — do not swallow.'},
+    arith:   {name:'ArithmeticError', color:'#8b8fa8', when:'Parent of numeric errors. Catch to handle all math failures at once.', code:'try:\n    result = a / b\nexcept ArithmeticError as e:\n    print("Math error:", e)   # catches ZeroDivisionError, OverflowError', sap:'Rarely used directly in AI code — catch ZeroDivisionError specifically.'},
+    zdiv:    {name:'ZeroDivisionError', color:'#f74f6a', when:'x / 0 or x // 0. Number divided by zero.', code:'a, b = 5, 0\ntry:\n    result = a / b\nexcept ZeroDivisionError:\n    result = float("inf")', sap:'Telusko tutorial example. In SAP FI: dividing an amount by a quantity that is zero — e.g., calculating a per-unit price when units = 0.'},
+    overflow:{name:'OverflowError', color:'#8b8fa8', when:'Numeric result too large for Python to represent.', code:'import math\ntry:\n    result = math.exp(1000)\nexcept OverflowError:\n    result = None', sap:'Can occur in FAGLFLEXT recalculation with very large accumulated balances.'},
+    lookup:  {name:'LookupError', color:'#8b8fa8', when:'Parent of KeyError and IndexError. Base for all container lookups.', code:'try:\n    val = data["key"]\nexcept LookupError:\n    val = None   # catches both KeyError and IndexError', sap:''},
+    key:     {name:'KeyError', color:'#f7944f', when:'Dictionary key does not exist.', code:'response = {"category": "AP_INVOICE"}\ntry:\n    conf = response["confidence"]   # key missing\nexcept KeyError:\n    conf = 0.0   # LLM did not return confidence', sap:'Common when LLM JSON responses are missing expected keys. Use response.get("key", default) to avoid raising entirely.'},
+    idx:     {name:'IndexError', color:'#f7944f', when:'List index is out of range.', code:'items = []\ntry:\n    first = items[0]\nexcept IndexError:\n    first = None   # list was empty', sap:'Occurs when the LLM returns an empty choices list from the OpenAI API — response.choices[0] raises IndexError.'},
+    val:     {name:'ValueError', color:'#f7d94f', when:'Right type, wrong value. int("abc"), float(""), json.loads("bad").', code:'try:\n    amount = float(raw_amount.replace(",",""))\nexcept ValueError as e:\n    raise InvoiceParseError(f"Bad amount: {raw_amount}") from e', sap:'Most common exception when parsing invoice data extracted by OCR — the amount field contains stray characters.'},
+    json:    {name:'json.JSONDecodeError', color:'#f7d94f', when:'json.loads() received invalid JSON — subclass of ValueError.', code:'import json\ntry:\n    data = json.loads(llm_response)\nexcept json.JSONDecodeError as e:\n    log.warning(f"LLM returned non-JSON: {llm_response[:100]}")\n    raise', sap:'LLMs sometimes wrap JSON in markdown fences (```json ... ```) or return plain English. Strip fences before json.loads().'},
+    type:    {name:'TypeError', color:'#8b8fa8', when:'Operation applied to wrong type. len(42), "a" + 1.', code:'try:\n    result = len(response)   # response is None\nexcept TypeError:\n    result = 0', sap:''},
+    attr:    {name:'AttributeError', color:'#8b8fa8', when:'Object has no such attribute. None.strip(), missing method.', code:'try:\n    text = response.choices[0].message.content\nexcept AttributeError:\n    text = ""   # response object structure changed', sap:'Can occur if the OpenAI SDK version changes the response object shape.'},
+    fnf:     {name:'FileNotFoundError', color:'#8b8fa8', when:'File or path does not exist. open("missing.txt") raises this.', code:'try:\n    with open("invoice.pdf", "rb") as f:\n        data = f.read()\nexcept FileNotFoundError:\n    log.error("Invoice PDF not found")\n    return None', sap:'Occurs when the invoice PDF was not placed in the expected staging folder before the classifier runs.'},
+    conn:    {name:'ConnectionError', color:'#4f8ef7', when:'Network connection failed. Subclasses: BrokenPipeError, ConnectionRefusedError.', code:'try:\n    result = rfc_client.call("BAPI_ACC_GL_POSTING_GET")\nexcept ConnectionError as e:\n    raise ACDOCAConnectionError("RFC gateway unreachable") from e', sap:'Raised when the RFC gateway to S/4HANA is down. Wrap in ACDOCAConnectionError for domain clarity.'},
+    timeout: {name:'TimeoutError', color:'#4f8ef7', when:'Operation took longer than the allowed time.', code:'try:\n    response = openai.chat.completions.create(\n        model="gpt-4o-mini",\n        messages=[...],\n        timeout=10.0\n    )\nexcept TimeoutError:\n    raise InvoiceClassificationError("LLM timed out")', sap:'LLM timeout during month-end peak. Retry with backoff is the correct response.'},
+    runtime: {name:'RuntimeError', color:'#8b8fa8', when:'General runtime error that does not fit other categories.', code:'# Example: thread join with timeout\nt.join(timeout=5)\nif t.is_alive():\n    raise RuntimeError("Thread did not finish in time")', sap:''},
+    recurse: {name:'RecursionError', color:'#8b8fa8', when:'Maximum recursion depth exceeded. Infinite recursive call.', code:'def factorial(n):\n    return n * factorial(n - 1)   # missing base case\n# sys.setrecursionlimit(1000) is the default', sap:''}
+  };
+
+  function showNode(id) {
+    document.querySelectorAll('.node').forEach(n => n.style.background = 'transparent');
+    const el = document.querySelector(`[data-id="${id}"]`);
+    if (el) { el.style.background = 'rgba(79,142,247,0.1)'; el.style.borderRadius = '4px'; el.style.padding = '0 4px'; }
+    const n = nodes[id];
+    if (!n) return;
+    document.getElementById('hier-detail').innerHTML =
+      `<div style="color:${n.color};font-weight:700;margin-bottom:10px">${n.name}</div>` +
+      `<div style="color:var(--text-muted);margin-bottom:12px">${n.when}</div>` +
+      `<pre style="background:var(--bg);border-radius:6px;padding:12px;font-size:0.79rem;line-height:1.8;color:#93bbff;overflow-x:auto">${n.code}</pre>` +
+      (n.sap ? `<div style="margin-top:12px;padding:10px 14px;background:rgba(79,219,148,0.07);border-left:3px solid var(--accent-green);border-radius:0 6px 6px 0;font-size:0.82rem;color:var(--text)">${n.sap}</div>` : '');
+  }
+
+  // ── Panel 3: specific vs broad ──
+  const versions = {
+    1: {
+      title: 'Version 1 — No exception handling',
+      code: `a = 5
+b = 0
+
+result = a / b
+print("Result is:", result)
+
+print("End of execution")`,
+      output: `Traceback (most recent call last):
+  File "exception_demo.py", line 4
+    result = a / b
+             ~~~~
+ZeroDivisionError: division by zero`,
+      verdict: { color: '#f74f6a', text: 'Program crashes. "End of execution" is never reached. All subsequent invoices in the batch are skipped.' }
+    },
+    2: {
+      title: 'Version 2 — Broad catch (wrong message)',
+      code: `a = 5
+b = int(input("Enter denominator: "))
+
+try:
+    result = a / b
+    print("Result is:", result)
+except Exception:
+    print("An error occurred: Division by zero is not allowed.")
+
+print("End of execution")`,
+      output: `Enter denominator: t
+An error occurred: Division by zero is not allowed. invalid literal...
+End of execution
+
+Problem: input 't' raises ValueError, not ZeroDivisionError.
+The hardcoded message is wrong. The user is confused.`,
+      verdict: { color: '#f7d94f', text: 'Program does not crash — but the error message is wrong. When the actual error is ValueError (not a number), the user sees "Division by zero". This is a silent lie.' }
+    },
+    3: {
+      title: 'Version 3 — Specific except blocks (correct)',
+      code: `try:
+    a = int(input("Enter numerator: "))
+    b = int(input("Enter denominator: "))
+    result = a / b
+    print("Result is:", result)
+except ZeroDivisionError as zde:
+    print("Error: Division by zero is not allowed.", zde)
+except ValueError as ve:
+    print("Error: Invalid input. Please enter numeric values only.", ve)
+except Exception as e:
+    print("An unexpected error occurred:", e)
+
+print("End of execution")`,
+      output: `Enter numerator: 4
+Enter denominator: t
+Error: Invalid input. Please enter numeric values only.
+       invalid literal for int() with base 10: 't'
+End of execution`,
+      verdict: { color: '#4fdb94', text: 'Each exception type gets the right message. ValueError and ZeroDivisionError are handled separately. The broad Exception catches anything else as a safety net.' }
+    }
+  };
+
+  function showVersion(v) {
+    const d = versions[v];
+    document.getElementById('cmp-title').textContent = d.title;
+    document.getElementById('cmp-code').textContent = d.code;
+    document.getElementById('cmp-output').textContent = d.output;
+    document.getElementById('cmp-verdict').style.borderColor = d.verdict.color;
+    document.getElementById('cmp-verdict').style.background = `${d.verdict.color}15`;
+    document.getElementById('cmp-verdict').style.color = d.verdict.color;
+    document.getElementById('cmp-verdict').textContent = d.verdict.text;
+  }
+
+  // ── Panel 4: AI patterns ──
+  const patterns = {
+    retry: {
+      title: 'Retry with Exponential Backoff',
+      sub: 'Rate limits and timeouts are expected in production. Retry recoverable errors automatically.',
+      code: `for attempt in range(1, max_attempts + 1):
+    try:
+        return classify_invoice(text)
+    except RateLimitExceeded as e:
+        if attempt == max_attempts:
+            raise
+        wait = e.retry_after + random.uniform(0, 2)
+        time.sleep(wait)
+    except InvoiceClassificationError:
+        if attempt == max_attempts:
+            raise
+        time.sleep(2 ** attempt)  # 2s → 4s → 8s`,
+      diagram: `<div style="font-size:0.82rem;line-height:2;color:var(--text-muted)">
+<div style="color:var(--accent-blue)">Attempt 1 → RateLimitExceeded (429)</div>
+<div style="padding-left:16px;color:var(--accent-yellow)">↳ wait 32s + jitter</div>
+<div style="color:var(--accent-blue)">Attempt 2 → RateLimitExceeded (429)</div>
+<div style="padding-left:16px;color:var(--accent-yellow)">↳ wait 32s + jitter</div>
+<div style="color:var(--accent-green)">Attempt 3 → success ✓</div>
+<br>
+<div style="font-size:0.78rem">Only retry recoverable errors:</div>
+<div style="color:var(--accent-green);font-size:0.78rem">✓ RateLimitExceeded, TimeoutError</div>
+<div style="color:var(--accent-red);font-size:0.78rem">✗ BadRequestError (bad prompt — won't fix itself)</div>
+<div style="color:var(--accent-red);font-size:0.78rem">✗ AuthenticationError (wrong key — won't fix itself)</div>
+</div>`,
+      sap: '<strong>SAP FI context:</strong> Month-end close — 400 invoices arrive at once. The OpenAI API hits its rate limit at ~200 invoices. The retry handler pauses and continues automatically. Without retry, the last 200 invoices would fail permanently.'
+    },
+    batch: {
+      title: 'Batch Isolation — Partial Failures',
+      sub: 'One invoice failing must not stop the remaining 399.',
+      code: `results = []
+for inv in invoices:
+    try:
+        category = classify_invoice(inv["text"])
+        results.append({
+            "id": inv["id"],
+            "category": category,
+            "status": "ok"
+        })
+    except Exception as e:
+        log.error(f"{inv['id']} failed: {e}")
+        results.append({
+            "id": inv["id"],
+            "category": "MANUAL_REVIEW",
+            "status": "error"
+        })`,
+      diagram: `<div style="font-size:0.82rem;line-height:2;color:var(--text-muted)">
+<div style="color:var(--accent-green)">INV-001 ✓ → AP_INVOICE</div>
+<div style="color:var(--accent-green)">INV-002 ✓ → SERVICE_RECEIPT</div>
+<div style="color:var(--accent-red)">INV-003 ✗ → TimeoutError → MANUAL_REVIEW</div>
+<div style="color:var(--accent-green)">INV-004 ✓ → CREDIT_MEMO</div>
+<div style="color:var(--accent-red)">INV-005 ✗ → JSONDecodeError → MANUAL_REVIEW</div>
+<div style="color:var(--accent-green)">INV-006 ... 400 ✓ → continue</div>
+<br>
+<div style="color:var(--accent-green);font-size:0.8rem">Batch result: 398 classified, 2 for manual review</div>
+<div style="color:var(--text-muted);font-size:0.78rem">Finance team handles 2 items — not 400 failures</div>
+</div>`,
+      sap: '<strong>SAP FI context:</strong> ABC Ltd classifier processes 400 invoices. 2 fail because their PDF text extraction was corrupted. The batch completes. The AP team sees 2 items in the manual review queue — a manageable exception.'
+    },
+    chain: {
+      title: 'Exception Chaining — raise X from Y',
+      sub: 'Wrap low-level errors in domain errors without losing the original cause.',
+      code: `def get_acdoca_balance(company_code):
+    try:
+        raw = rfc_client.call("BAPI_ACC_GL",
+                              RBUKRS=company_code)
+        return float(raw["BALANCE"])
+    except ConnectionError as e:
+        raise ACDOCAConnectionError(
+            f"Cannot fetch balance for {company_code}"
+        ) from e   # ← 'from e' preserves original cause`,
+      diagram: `<div style="font-size:0.82rem;line-height:1.9;color:var(--text-muted)">
+<div style="color:var(--accent-red)">ConnectionRefusedError: [Errno 111]</div>
+<div style="color:var(--text-muted);font-size:0.78rem">  ↓ wrapped by</div>
+<div style="color:var(--accent-orange)">ACDOCAConnectionError: Cannot fetch balance</div>
+<br>
+<div style="color:var(--text-muted);font-size:0.78rem">Traceback shows both:</div>
+<pre style="background:var(--bg);padding:8px;border-radius:4px;font-size:0.76rem;color:#93bbff">ConnectionRefusedError: [Errno 111]
+
+The above exception was the direct
+cause of the following exception:
+
+ACDOCAConnectionError: Cannot fetch
+   balance for company code 1000</pre>
+</div>`,
+      sap: '<strong>SAP FI context:</strong> When the RFC gateway to S/4HANA is unreachable, the low-level Python socket error is wrapped in <code>ACDOCAConnectionError</code>. The calling code (the invoice classifier) catches the domain exception — not raw socket errors. But the full stack trace still shows the original socket failure, which is what operations needs for debugging.'
+    }
+  };
+
+  function showPattern(key) {
+    const p = patterns[key];
+    document.getElementById('pat-title').textContent = p.title;
+    document.getElementById('pat-sub').textContent = p.sub;
+    document.getElementById('pat-code').textContent = p.code;
+    document.getElementById('pat-diagram').innerHTML = p.diagram;
+    document.getElementById('pat-sap').innerHTML = p.sap;
+  }
+
+  // init pattern panel
+  showPattern('retry');
+</script>
+</body>
+</html>
