@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 07 — Decorators, *args, **kwargs</title>
+<style>
+  :root {
+    --bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#c9d1d9;--muted:#8b949e;
+    --accent:#58a6ff;--green:#3fb950;--yellow:#d29922;--red:#f85149;
+    --purple:#bc8cff;--orange:#ffa657;--teal:#39d353;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.6;}
+  .page-header{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 32px;}
+  .page-header h1{font-size:20px;color:var(--accent);font-weight:600;}
+  .page-header p{color:var(--muted);font-size:13px;margin-top:4px;}
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);min-height:calc(100vh - 80px);}
+  .panel{background:var(--surface);display:flex;flex-direction:column;}
+  .panel-header{padding:14px 20px;border-bottom:1px solid var(--border);}
+  .panel-header h2{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.5px;text-transform:uppercase;}
+  .panel-header p{font-size:12px;color:var(--muted);margin-top:2px;}
+  .panel-body{padding:20px;flex:1;overflow-y:auto;}
+  .code-block{background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:14px;font-family:'Cascadia Code','Fira Code',monospace;font-size:12px;line-height:1.7;white-space:pre;overflow-x:auto;}
+  .output-block{background:#010409;border:1px solid var(--border);border-radius:6px;padding:12px 14px;font-family:'Cascadia Code','Fira Code',monospace;font-size:12px;color:var(--green);line-height:1.7;margin-top:8px;}
+  .c-kw{color:#ff7b72}.c-fn{color:#d2a8ff}.c-cls{color:#79c0ff}.c-str{color:#a5d6ff}.c-cmt{color:#8b949e;font-style:italic}.c-self{color:#3fb950}.c-deco{color:#ffa657}
+  .btn{padding:7px 16px;border-radius:6px;border:1px solid var(--border);background:#21262d;color:var(--text);font-size:12px;cursor:pointer;transition:all .15s;}
+  .btn:hover{background:#30363d;border-color:var(--accent);}
+  .btn.active{background:var(--accent);color:#0d1117;border-color:var(--accent);font-weight:600;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .info-box{border-radius:6px;padding:12px 14px;margin:10px 0;font-size:12px;line-height:1.6;}
+  .info-blue{background:rgba(88,166,255,.08);border-left:3px solid var(--accent);}
+  .info-green{background:rgba(63,185,80,.08);border-left:3px solid var(--green);}
+  .info-orange{background:rgba(255,166,87,.08);border-left:3px solid var(--orange);}
+  .info-red{background:rgba(248,81,73,.08);border-left:3px solid var(--red);}
+  .divider{border:none;border-top:1px solid var(--border);margin:16px 0;}
+  .section-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 8px;}
+
+  /* Panel 1 — Decorator builder */
+  .layer{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:all .2s;position:relative;}
+  .layer:hover{background:rgba(255,255,255,.02);}
+  .layer.active-layer{border-color:var(--orange);background:rgba(255,166,87,.06);}
+  .layer .l-title{font-size:13px;font-weight:600;font-family:monospace;}
+  .layer .l-desc{font-size:11px;color:var(--muted);margin-top:3px;}
+  .layer .l-badge{position:absolute;top:10px;right:12px;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;}
+  .arrow-down{text-align:center;color:var(--muted);font-size:18px;line-height:1;padding:2px 0;}
+  .call-result{margin-top:12px;padding:12px;border-radius:6px;background:rgba(255,255,255,.02);border:1px solid var(--border);font-size:12px;}
+
+  /* Panel 2 — args/kwargs */
+  .arg-tab{padding:8px 16px;border-radius:6px;border:1px solid var(--border);background:#21262d;color:var(--text);font-size:12px;cursor:pointer;transition:all .15s;}
+  .arg-tab:hover{background:#30363d;}
+  .arg-tab.active{background:var(--purple);color:#0d1117;border-color:var(--purple);font-weight:600;}
+  .arg-row{display:flex;gap:1px;background:var(--border);border-radius:6px;overflow:hidden;margin-bottom:10px;}
+  .arg-col{flex:1;padding:12px;background:var(--surface);}
+  .arg-col h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+
+  /* Panel 3 — Stacked decorators */
+  .stack-step{border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:6px;opacity:.35;transition:all .3s;font-size:12px;}
+  .stack-step.lit{opacity:1;}
+  .stack-step.def-step{border-color:var(--accent);background:rgba(88,166,255,.06);}
+  .stack-step.call-step{border-color:var(--orange);background:rgba(255,166,87,.06);}
+  .stack-step.result-step{border-color:var(--green);background:rgba(63,185,80,.06);}
+
+  /* Panel 4 — @tool comparison */
+  .comparison-row{display:flex;gap:1px;background:var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px;}
+  .cmp-col{flex:1;padding:14px;background:var(--surface);}
+  .cmp-col h3{font-size:12px;font-weight:600;margin-bottom:10px;}
+  .cmp-item{font-size:12px;padding:5px 0;border-bottom:1px solid rgba(48,54,61,.5);}
+  .cmp-item:last-child{border-bottom:none;}
+  .cmp-label{color:var(--muted);font-size:11px;}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Chapter 07 — Decorators, *args, **kwargs</h1>
+  <p>Decorator call chain · args vs kwargs · stacked decorators · @tool comparison</p>
+</div>
+
+<div class="panels">
+
+  <!-- PANEL 1 — Decorator Builder -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 1 — Decorator Call Chain</h2>
+      <p>Click each layer to see what it adds; then step through a call</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="section-title">Decorator stack on divide(a, b)</div>
+
+      <div class="layer active-layer" onclick="selectLayer('log')" id="layer-log">
+        <span class="l-badge" style="background:rgba(255,166,87,.2);color:var(--orange)">outermost</span>
+        <div class="l-title" style="color:var(--orange)">@log_deco</div>
+        <div class="l-desc">wraps outermost — prints args before and result after every call</div>
+      </div>
+      <div class="arrow-down">↓</div>
+      <div class="layer" onclick="selectLayer('greater')" id="layer-greater">
+        <span class="l-badge" style="background:rgba(88,166,255,.2);color:var(--accent)">innermost</span>
+        <div class="l-title" style="color:var(--accent)">@greater_first</div>
+        <div class="l-desc">swaps a and b when a &lt; b — guarantees a ≥ b before divide runs</div>
+      </div>
+      <div class="arrow-down">↓</div>
+      <div class="layer" onclick="selectLayer('orig')" id="layer-orig">
+        <div class="l-title" style="color:var(--green)">original divide(a, b)</div>
+        <div class="l-desc">returns a / b — never sees unordered arguments</div>
+      </div>
+
+      <div class="call-result" id="layer-detail">
+        <strong style="color:var(--orange)">@log_deco</strong><br>
+        <span style="color:var(--muted)">Pattern: outer function takes func, inner wrap(*args) adds behaviour, returns wrap.</span><br><br>
+        <div class="code-block"><span class="c-kw">def </span><span class="c-fn">log_deco</span>(func):
+    <span class="c-kw">def </span><span class="c-fn">wrap</span>(*args):
+        <span class="c-fn">print</span>(<span class="c-str">"values "</span>, args)
+        result = <span class="c-fn">func</span>(*args)
+        <span class="c-fn">print</span>(<span class="c-str">"Result "</span>, result)
+        <span class="c-kw">return </span>result
+    <span class="c-kw">return </span>wrap</div>
+      </div>
+
+      <hr class="divider">
+      <div class="section-title">Step through divide(8, 20)</div>
+      <div id="call-trace">
+        <div class="stack-step def-step lit" id="st-0">Call enters <strong>log_deco's wrap</strong>(8, 20) — prints "values (8, 20)"</div>
+        <div class="stack-step call-step" id="st-1">log_deco calls <strong>greater_first's wrap</strong>(8, 20) → 8 &lt; 20, so a,b = 20,8</div>
+        <div class="stack-step call-step" id="st-2">greater_first calls <strong>original divide</strong>(20, 8) → 20 / 8 = 2.5</div>
+        <div class="stack-step result-step" id="st-3">Result bubbles back — log_deco prints "Result 2.5", returns 2.5</div>
+        <div class="stack-step result-step" id="st-4">Caller sees: 2.5 ✓</div>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn" onclick="resetTrace()">Reset</button>
+        <button class="btn active" id="trace-btn" onclick="nextTrace()">Next Step →</button>
+      </div>
+      <div class="output-block" id="trace-output" style="display:none">values  (8, 20)
+Result  2.5
+2.5</div>
+
+    </div>
+  </div>
+
+  <!-- PANEL 2 — *args vs **kwargs -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 2 — *args vs **kwargs</h2>
+      <p>Select a tab to see how each collects arguments</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="btn-row">
+        <button class="arg-tab active" onclick="showArgMode('args',this)">*args</button>
+        <button class="arg-tab" onclick="showArgMode('kwargs',this)">**kwargs</button>
+        <button class="arg-tab" onclick="showArgMode('both',this)">Both together</button>
+      </div>
+
+      <div id="arg-mode-args">
+        <div class="info-box info-blue">
+          <code>*args</code> collects all positional arguments into a <strong>tuple</strong>. The name is a convention; the <code>*</code> is what matters.
+        </div>
+        <div class="code-block"><span class="c-kw">def </span><span class="c-fn">show</span>(*args):
+    <span class="c-fn">print</span>(<span class="c-fn">type</span>(args))   <span class="c-cmt"># &lt;class 'tuple'&gt;</span>
+    <span class="c-fn">print</span>(args)
+
+<span class="c-fn">show</span>(1, 2, 3)              <span class="c-cmt"># args = (1, 2, 3)</span>
+<span class="c-fn">show</span>(<span class="c-str">"invoice"</span>, 142500) <span class="c-cmt"># args = ('invoice', 142500)</span>
+<span class="c-fn">show</span>()                     <span class="c-cmt"># args = ()</span></div>
+        <div class="section-title">Unpacking at the call site</div>
+        <div class="code-block">my_args = (20, 8)
+<span class="c-fn">divide</span>(*my_args)   <span class="c-cmt"># same as divide(20, 8)</span></div>
+        <div class="info-box info-orange"><code>func(*args)</code> <strong>unpacks</strong> the tuple back into separate positional args. This is how <code>log_deco</code>'s <code>wrap</code> forwards the original arguments to <code>func</code>.</div>
+        <div class="section-title">Output</div>
+        <div class="output-block">&lt;class 'tuple'&gt;
+(1, 2, 3)
+&lt;class 'tuple'&gt;
+('invoice', 142500)
+&lt;class 'tuple'&gt;
+()</div>
+      </div>
+
+      <div id="arg-mode-kwargs" style="display:none">
+        <div class="info-box info-blue">
+          <code>**kwargs</code> collects all keyword arguments (name=value pairs) into a <strong>dict</strong>.
+        </div>
+        <div class="code-block"><span class="c-kw">def </span><span class="c-fn">show</span>(**kwargs):
+    <span class="c-fn">print</span>(<span class="c-fn">type</span>(kwargs))   <span class="c-cmt"># &lt;class 'dict'&gt;</span>
+    <span class="c-fn">print</span>(kwargs)
+
+<span class="c-fn">show</span>(vendor=<span class="c-str">"ABC"</span>, amount=142500)
+<span class="c-cmt"># kwargs = {'vendor': 'ABC', 'amount': 142500}</span>
+
+<span class="c-fn">show</span>()   <span class="c-cmt"># kwargs = {}</span></div>
+        <div class="section-title">Unpacking at the call site</div>
+        <div class="code-block">my_kwargs = {<span class="c-str">"label"</span>: <span class="c-str">"Q4"</span>}
+<span class="c-fn">labelled_divide</span>(20, 8, **my_kwargs)
+<span class="c-cmt"># same as labelled_divide(20, 8, label="Q4")</span></div>
+        <div class="section-title">Output</div>
+        <div class="output-block">&lt;class 'dict'&gt;
+{'vendor': 'ABC', 'amount': 142500}
+&lt;class 'dict'&gt;
+{}</div>
+      </div>
+
+      <div id="arg-mode-both" style="display:none">
+        <div class="info-box info-blue">
+          <code>*args, **kwargs</code> together is the <strong>universal wrapper signature</strong> — it accepts any combination of positional and keyword arguments.
+        </div>
+        <div class="code-block"><span class="c-kw">def </span><span class="c-fn">log_deco</span>(func):
+    <span class="c-kw">def </span><span class="c-fn">wrap</span>(*args, **kwargs):   <span class="c-cmt"># accepts anything</span>
+        result = <span class="c-fn">func</span>(*args, **kwargs) <span class="c-cmt"># forwards everything</span>
+        <span class="c-kw">return </span>result
+    <span class="c-kw">return </span>wrap</div>
+        <div class="section-title">Why both?</div>
+        <div class="arg-row">
+          <div class="arg-col">
+            <h3 style="color:var(--accent)">*args</h3>
+            <div class="cmp-item"><span class="cmp-label">Type</span><br>tuple</div>
+            <div class="cmp-item"><span class="cmp-label">From call</span><br><code>func(1, 2, 3)</code></div>
+            <div class="cmp-item"><span class="cmp-label">Unpack</span><br><code>func(*args)</code></div>
+          </div>
+          <div class="arg-col">
+            <h3 style="color:var(--purple)">**kwargs</h3>
+            <div class="cmp-item"><span class="cmp-label">Type</span><br>dict</div>
+            <div class="cmp-item"><span class="cmp-label">From call</span><br><code>func(a=1, b=2)</code></div>
+            <div class="cmp-item"><span class="cmp-label">Unpack</span><br><code>func(**kwargs)</code></div>
+          </div>
+        </div>
+        <div class="info-box info-green">The decorator works on <code>divide(a, b)</code>, <code>add(*args)</code>, and any other function — no changes needed. This is why production decorators always use <code>*args, **kwargs</code>.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANEL 3 — Stacked Decorators -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 3 — Stacked Decorators: Definition vs Execution</h2>
+      <p>Decorators are applied bottom-up at definition; executed top-down at call time</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="section-title">At definition time (bottom-up)</div>
+      <div class="code-block"><span class="c-deco">@log_posting</span>        <span class="c-cmt"># applied second → outermost</span>
+<span class="c-deco">@validate_amount</span>    <span class="c-cmt"># applied first  → innermost</span>
+<span class="c-kw">def </span><span class="c-fn">post_fi_invoice</span>(doc_number, amount):
+    <span class="c-kw">return </span><span class="c-fn">f</span><span class="c-str">"posted {doc_number}"</span>
+
+<span class="c-cmt"># equivalent to:</span>
+<span class="c-fn">post_fi_invoice</span> = <span class="c-fn">log_posting</span>(<span class="c-fn">validate_amount</span>(<span class="c-fn">post_fi_invoice</span>))</div>
+
+      <div class="section-title" style="margin-top:16px">At call time — step through post_fi_invoice("5100001234", 142500)</div>
+
+      <div id="sstack">
+        <div class="stack-step def-step lit" id="ss-0">1. Enter <strong>log_posting's wrap</strong> — prints [LOG] with args</div>
+        <div class="stack-step call-step" id="ss-1">2. log_posting calls <strong>validate_amount's wrap</strong>(doc_number, amount)</div>
+        <div class="stack-step call-step" id="ss-2">3. validate_amount checks: amount ≥ 0 ✓ — calls <strong>original post_fi_invoice</strong></div>
+        <div class="stack-step result-step" id="ss-3">4. Original returns "InvoiceDocument 5100001234 posted: EUR 142,500.00"</div>
+        <div class="stack-step result-step" id="ss-4">5. log_posting prints [LOG] result, returns the result to caller</div>
+      </div>
+
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn" onclick="resetStack()">Reset</button>
+        <button class="btn active" id="stack-btn" onclick="nextStack()">Next Step →</button>
+      </div>
+
+      <div class="output-block" id="stack-output" style="display:none">[LOG] post_fi_invoice  args=('5100001234', 142500.0)  kwargs={}
+[LOG] result: InvoiceDocument 5100001234 posted: EUR 142,500.00</div>
+
+      <hr class="divider">
+      <div class="section-title">What happens with a negative amount?</div>
+      <div class="code-block"><span class="c-fn">post_fi_invoice</span>(<span class="c-str">"5100001236"</span>, -500.0)</div>
+      <div class="output-block" style="color:var(--red)">[LOG] post_fi_invoice  args=('5100001236', -500.0)  kwargs={}
+ValueError: Negative amount rejected for 5100001236: -500.0</div>
+      <div class="info-box info-orange" style="margin-top:8px">log_posting fires first (outermost). It logs the call, then passes to validate_amount — which raises ValueError. The error propagates back through log_posting to the caller.</div>
+
+    </div>
+  </div>
+
+  <!-- PANEL 4 — @tool comparison -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 4 — Python Decorator vs @tool (LangChain)</h2>
+      <p>Same mechanism — different purpose</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="info-box info-blue">
+        LangChain's <code>@tool</code> is a Python decorator. It reads <code>__name__</code>, <code>__doc__</code>, and type annotations to build the JSON schema the LLM uses to call your function.
+      </div>
+
+      <div class="comparison-row">
+        <div class="cmp-col">
+          <h3 style="color:var(--orange)">log_deco (hand-written)</h3>
+          <div class="cmp-item"><span class="cmp-label">Takes</span><br>a function</div>
+          <div class="cmp-item"><span class="cmp-label">Returns</span><br>wrap — calls original + logs</div>
+          <div class="cmp-item"><span class="cmp-label">Uses __name__</span><br>No</div>
+          <div class="cmp-item"><span class="cmp-label">Uses __doc__</span><br>No</div>
+          <div class="cmp-item"><span class="cmp-label">Uses type hints</span><br>No</div>
+          <div class="cmp-item"><span class="cmp-label">Purpose</span><br>Logging / validation</div>
+        </div>
+        <div class="cmp-col">
+          <h3 style="color:var(--purple)">@tool (LangChain)</h3>
+          <div class="cmp-item"><span class="cmp-label">Takes</span><br>a function</div>
+          <div class="cmp-item"><span class="cmp-label">Returns</span><br>StructuredTool object</div>
+          <div class="cmp-item"><span class="cmp-label">Uses __name__</span><br>Yes → tool name the LLM calls</div>
+          <div class="cmp-item"><span class="cmp-label">Uses __doc__</span><br>Yes → description shown to LLM</div>
+          <div class="cmp-item"><span class="cmp-label">Uses type hints</span><br>Yes → JSON schema for args</div>
+          <div class="cmp-item"><span class="cmp-label">Purpose</span><br>Expose function to LLM agent</div>
+        </div>
+      </div>
+
+      <div class="section-title">Why functools.wraps matters for @tool</div>
+      <div class="code-block"><span class="c-kw">import </span>functools
+
+<span class="c-kw">def </span><span class="c-fn">my_deco</span>(func):
+    <span class="c-deco">@functools.wraps</span>(func)   <span class="c-cmt"># ← preserves __name__, __doc__</span>
+    <span class="c-kw">def </span><span class="c-fn">wrap</span>(*args, **kwargs):
+        <span class="c-kw">return </span><span class="c-fn">func</span>(*args, **kwargs)
+    <span class="c-kw">return </span>wrap
+
+<span class="c-deco">@my_deco</span>
+<span class="c-deco">@tool</span>
+<span class="c-kw">def </span><span class="c-fn">classify_invoice</span>(doc_number: <span class="c-cls">str</span>, amount: <span class="c-cls">float</span>) -> <span class="c-cls">str</span>:
+    <span class="c-str">"""Classify an SAP invoice as HIGH_VALUE or STANDARD."""</span>
+    <span class="c-kw">return </span><span class="c-str">"HIGH_VALUE"</span> <span class="c-kw">if </span>amount > 100_000 <span class="c-kw">else </span><span class="c-str">"STANDARD"</span></div>
+
+      <div class="info-box info-orange" style="margin-top:8px">Without <code>@functools.wraps</code>, <code>__name__</code> becomes <code>"wrap"</code> — the LLM would see the tool named <code>"wrap"</code> with no description. Always use <code>functools.wraps</code> when stacking decorators over agent tools.</div>
+
+      <hr class="divider">
+      <div class="section-title">Simulated @tool output for classify_invoice</div>
+      <div class="output-block">tool_name:   classify_invoice
+description: Classify an SAP invoice as HIGH_VALUE or STANDARD based on amount.
+is_tool:     True
+call result: HIGH_VALUE</div>
+
+    </div>
+  </div>
+
+</div><!-- /panels -->
+
+<script>
+// PANEL 1 — layer detail
+const layerDetails = {
+  log: {
+    title: '<strong style="color:var(--orange)">@log_deco</strong> — outermost wrapper',
+    body: 'Runs first when <code>divide(8,20)</code> is called. Prints "values (8,20)", then delegates to whatever is next in the chain.',
+    code: `<span class="c-kw">def </span><span class="c-fn">log_deco</span>(func):\n    <span class="c-kw">def </span><span class="c-fn">wrap</span>(*args):\n        <span class="c-fn">print</span>(<span class="c-str">"values "</span>, args)\n        result = <span class="c-fn">func</span>(*args)\n        <span class="c-fn">print</span>(<span class="c-str">"Result "</span>, result)\n        <span class="c-kw">return </span>result\n    <span class="c-kw">return </span>wrap`
+  },
+  greater: {
+    title: '<strong style="color:var(--accent)">@greater_first</strong> — innermost wrapper',
+    body: 'Receives the args from log_deco. Swaps a and b if a &lt; b, then calls original divide. The original function never sees unordered args.',
+    code: `<span class="c-kw">def </span><span class="c-fn">greater_first</span>(func):\n    <span class="c-kw">def </span><span class="c-fn">wrap</span>(a, b):\n        <span class="c-kw">if </span>a &lt; b:\n            a, b = b, a\n        <span class="c-kw">return </span><span class="c-fn">func</span>(a, b)\n    <span class="c-kw">return </span>wrap`
+  },
+  orig: {
+    title: '<strong style="color:var(--green)">original divide(a, b)</strong>',
+    body: 'Only sees a ≥ b (guaranteed by greater_first). Returns a / b. Never handles swapping, never handles logging — that is each decorator\'s job.',
+    code: `<span class="c-kw">def </span><span class="c-fn">divide</span>(a, b):\n    <span class="c-kw">return </span>a / b`
+  }
+};
+
+function selectLayer(key) {
+  ['layer-log','layer-greater','layer-orig'].forEach(id => {
+    document.getElementById(id).classList.remove('active-layer');
+  });
+  document.getElementById('layer-' + key).classList.add('active-layer');
+  const d = layerDetails[key];
+  document.getElementById('layer-detail').innerHTML = `${d.title}<br><span style="color:var(--muted);font-size:12px">${d.body}</span><br><br><div class="code-block">${d.code}</div>`;
+}
+
+let traceStep = 0;
+function resetTrace() {
+  traceStep = 0;
+  for (let i = 0; i < 5; i++) { const el = document.getElementById('st-' + i); if (el) el.classList.toggle('lit', i === 0); }
+  document.getElementById('trace-output').style.display = 'none';
+  document.getElementById('trace-btn').disabled = false;
+  document.getElementById('trace-btn').textContent = 'Next Step →';
+}
+function nextTrace() {
+  traceStep++;
+  const el = document.getElementById('st-' + traceStep);
+  if (el) el.classList.add('lit');
+  if (traceStep === 4) {
+    document.getElementById('trace-output').style.display = 'block';
+    document.getElementById('trace-btn').textContent = 'Done ✓';
+    document.getElementById('trace-btn').disabled = true;
+  }
+}
+
+// PANEL 2 — arg modes
+function showArgMode(mode, btn) {
+  ['args','kwargs','both'].forEach(m => document.getElementById('arg-mode-' + m).style.display = 'none');
+  document.getElementById('arg-mode-' + mode).style.display = 'block';
+  document.querySelectorAll('.arg-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// PANEL 3 — stacked decorators
+let stackStep = 0;
+function resetStack() {
+  stackStep = 0;
+  for (let i = 0; i < 5; i++) { const el = document.getElementById('ss-' + i); if (el) el.classList.toggle('lit', i === 0); }
+  document.getElementById('stack-output').style.display = 'none';
+  document.getElementById('stack-btn').disabled = false;
+  document.getElementById('stack-btn').textContent = 'Next Step →';
+}
+function nextStack() {
+  stackStep++;
+  const el = document.getElementById('ss-' + stackStep);
+  if (el) el.classList.add('lit');
+  if (stackStep === 4) {
+    document.getElementById('stack-output').style.display = 'block';
+    document.getElementById('stack-btn').textContent = 'Done ✓';
+    document.getElementById('stack-btn').disabled = true;
+  }
+}
+</script>
+</body>
+</html>
