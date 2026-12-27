@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 05 — Inheritance</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #c9d1d9; --muted: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --yellow: #d29922; --red: #f85149;
+    --purple: #bc8cff; --orange: #ffa657; --teal: #39d353;
+    --parent-color: #58a6ff;
+    --child-color: #3fb950;
+    --super-color: #ffa657;
+    --mro-color: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+
+  .page-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 32px; }
+  .page-header h1 { font-size: 20px; color: var(--accent); font-weight: 600; }
+  .page-header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); min-height: calc(100vh - 80px); }
+  .panel { background: var(--surface); display: flex; flex-direction: column; }
+  .panel-header { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .panel-header h2 { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.5px; text-transform: uppercase; }
+  .panel-header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .panel-body { padding: 20px; flex: 1; overflow-y: auto; }
+
+  .code-block { background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 14px; font-family: 'Cascadia Code','Fira Code',monospace; font-size: 12px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+  .output-block { background: #010409; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; font-family: 'Cascadia Code','Fira Code',monospace; font-size: 12px; color: var(--green); line-height: 1.7; margin-top: 8px; }
+  .c-kw{color:#ff7b72}.c-fn{color:#d2a8ff}.c-cls{color:#79c0ff}.c-str{color:#a5d6ff}.c-num{color:#79c0ff}.c-cmt{color:#8b949e;font-style:italic}.c-self{color:#3fb950}.c-super{color:#ffa657}
+
+  .btn { padding: 7px 16px; border-radius: 6px; border: 1px solid var(--border); background: #21262d; color: var(--text); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .btn:hover { background: #30363d; border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #0d1117; border-color: var(--accent); font-weight: 600; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+  .info-box { border-radius: 6px; padding: 12px 14px; margin: 10px 0; font-size: 12px; line-height: 1.6; }
+  .info-blue { background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); }
+  .info-green { background: rgba(63,185,80,0.08); border-left: 3px solid var(--green); }
+  .info-orange { background: rgba(255,166,87,0.08); border-left: 3px solid var(--orange); }
+  .info-red { background: rgba(248,81,73,0.08); border-left: 3px solid var(--red); }
+  .info-purple { background: rgba(188,140,255,0.08); border-left: 3px solid var(--purple); }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 8px; }
+
+  /* =========================================================
+     PANEL 1 — Inheritance Type Selector
+  ========================================================= */
+  .type-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+  .type-tab { background: var(--surface); padding: 10px 8px; text-align: center; cursor: pointer; transition: background 0.15s; font-size: 12px; font-weight: 600; }
+  .type-tab:hover { background: rgba(255,255,255,0.03); }
+  .type-tab.active { background: rgba(88,166,255,0.12); color: var(--accent); }
+
+  .inherit-diagram { display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 0; }
+  .inherit-row { display: flex; align-items: center; gap: 20px; }
+  .class-node { border: 2px solid var(--border); border-radius: 8px; padding: 10px 24px; font-family: monospace; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: center; min-width: 100px; }
+  .class-node.parent { border-color: var(--parent-color); color: var(--parent-color); background: rgba(88,166,255,0.06); }
+  .class-node.child { border-color: var(--child-color); color: var(--child-color); background: rgba(63,185,80,0.06); }
+  .class-node.selected { box-shadow: 0 0 0 2px rgba(255,255,255,0.3); }
+  .arrow-container { display: flex; flex-direction: column; align-items: center; padding: 4px 0; }
+  .arrow-svg { display: block; }
+  .node-detail { margin-top: 16px; padding: 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; min-height: 60px; font-size: 12px; width: 100%; }
+  .node-detail h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+
+  /* =========================================================
+     PANEL 2 — super() chain
+  ========================================================= */
+  .chain-step { border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+  .chain-step:hover { border-color: var(--accent); }
+  .chain-step.active { border-color: var(--super-color); background: rgba(255,166,87,0.06); }
+  .chain-step .step-header { display: flex; align-items: center; gap: 10px; }
+  .chain-step .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .chain-step.active .step-num { background: var(--super-color); color: #0d1117; }
+  .chain-step .step-title { font-size: 13px; font-weight: 600; }
+  .chain-step .step-body { margin-top: 8px; display: none; }
+  .chain-step.active .step-body { display: block; }
+
+  /* =========================================================
+     PANEL 3 — MRO Explorer
+  ========================================================= */
+  .mro-scenario { margin-bottom: 16px; }
+  .mro-btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .mro-btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: #21262d; color: var(--text); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .mro-btn:hover { background: #30363d; }
+  .mro-btn.active { background: var(--mro-color); color: #0d1117; border-color: var(--mro-color); font-weight: 600; }
+
+  .mro-diagram { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 0; }
+  .mro-row-wrap { display: flex; justify-content: center; gap: 10px; }
+  .mro-node { padding: 8px 18px; border-radius: 6px; border: 1px solid var(--border); font-family: monospace; font-size: 12px; font-weight: 600; }
+  .mro-node.base { border-color: var(--parent-color); color: var(--parent-color); background: rgba(88,166,255,0.08); }
+  .mro-node.mid { border-color: var(--super-color); color: var(--super-color); background: rgba(255,166,87,0.08); }
+  .mro-node.derived { border-color: var(--child-color); color: var(--child-color); background: rgba(63,185,80,0.08); }
+  .mro-node.root { border-color: var(--muted); color: var(--muted); background: rgba(139,148,158,0.08); }
+  .mro-arrow { color: var(--muted); font-size: 11px; text-align: center; }
+  .mro-sequence { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
+  .mro-seq-item { padding: 4px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; font-weight: 600; }
+  .mro-seq-arrow { color: var(--muted); font-size: 12px; }
+  .mro-result { margin-top: 12px; padding: 10px 12px; background: rgba(188,140,255,0.08); border: 1px solid var(--mro-color); border-radius: 6px; font-size: 12px; }
+
+  /* =========================================================
+     PANEL 4 — SAP FI Hierarchy
+  ========================================================= */
+  .sap-tree { font-family: monospace; font-size: 12px; }
+  .sap-node { padding: 10px 14px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+  .sap-node:hover { border-color: rgba(255,255,255,0.1); }
+  .sap-node.selected { border-color: var(--accent); }
+  .sap-node .node-name { font-weight: 700; font-size: 13px; }
+  .sap-node .node-parents { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .sap-node.level-0 { background: rgba(88,166,255,0.08); }
+  .sap-node.level-1 { background: rgba(63,185,80,0.08); margin-left: 24px; }
+  .sap-node.level-1b { background: rgba(255,166,87,0.08); margin-left: 24px; }
+  .sap-node.level-1c { background: rgba(188,140,255,0.08); margin-left: 24px; }
+  .sap-node.level-2 { background: rgba(57,211,83,0.06); margin-left: 48px; }
+
+  .sap-detail { padding: 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; margin-top: 12px; min-height: 100px; }
+  .sap-detail h3 { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--accent); }
+  .attr-row { display: flex; gap: 8px; padding: 4px 0; font-size: 12px; border-bottom: 1px solid rgba(48,54,61,0.4); }
+  .attr-row:last-child { border-bottom: none; }
+  .attr-source { min-width: 100px; color: var(--muted); font-size: 11px; }
+  .attr-name { color: var(--child-color); font-family: monospace; }
+  .attr-name.inherited { color: var(--parent-color); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Chapter 05 — Inheritance</h1>
+  <p>Inheritance types · super() chain · MRO explorer · SAP FI document hierarchy</p>
+</div>
+
+<div class="panels">
+
+  <!-- ===================================================
+       PANEL 1 — Inheritance Types
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 1 — Inheritance Types</h2>
+      <p>Click a type, then click a class node to see what it owns</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="type-tabs">
+        <div class="type-tab active" id="tab-single" onclick="showType('single')">Single Level</div>
+        <div class="type-tab" id="tab-multi" onclick="showType('multi')">Multi-Level</div>
+        <div class="type-tab" id="tab-multiple" onclick="showType('multiple')">Multiple</div>
+      </div>
+
+      <!-- Single level -->
+      <div id="diagram-single">
+        <div class="inherit-diagram">
+          <div class="class-node parent" onclick="showNodeDetail('single','A')">Class A<br><small style="font-weight:400;color:var(--muted)">parent</small></div>
+          <div class="arrow-container">
+            <svg class="arrow-svg" width="20" height="40" viewBox="0 0 20 40"><line x1="10" y1="0" x2="10" y2="32" stroke="#8b949e" stroke-width="2"/><polygon points="4,28 10,40 16,28" fill="#8b949e"/></svg>
+          </div>
+          <div class="class-node child" onclick="showNodeDetail('single','B')">Class B<br><small style="font-weight:400;color:var(--muted)">child</small></div>
+        </div>
+        <div class="node-detail" id="detail-single">
+          <p style="color:var(--muted)">Click a class node above to see what it owns and what it inherits.</p>
+        </div>
+      </div>
+
+      <!-- Multi level -->
+      <div id="diagram-multi" style="display:none">
+        <div class="inherit-diagram">
+          <div class="class-node parent" onclick="showNodeDetail('multi','A')">Class A<br><small style="font-weight:400;color:var(--muted)">grandparent</small></div>
+          <div class="arrow-container"><svg class="arrow-svg" width="20" height="40" viewBox="0 0 20 40"><line x1="10" y1="0" x2="10" y2="32" stroke="#8b949e" stroke-width="2"/><polygon points="4,28 10,40 16,28" fill="#8b949e"/></svg></div>
+          <div class="class-node" style="border-color:var(--super-color);color:var(--super-color);background:rgba(255,166,87,0.06)" onclick="showNodeDetail('multi','B')">Class B<br><small style="font-weight:400;color:var(--muted)">middle</small></div>
+          <div class="arrow-container"><svg class="arrow-svg" width="20" height="40" viewBox="0 0 20 40"><line x1="10" y1="0" x2="10" y2="32" stroke="#8b949e" stroke-width="2"/><polygon points="4,28 10,40 16,28" fill="#8b949e"/></svg></div>
+          <div class="class-node child" onclick="showNodeDetail('multi','C')">Class C<br><small style="font-weight:400;color:var(--muted)">child</small></div>
+        </div>
+        <div class="node-detail" id="detail-multi">
+          <p style="color:var(--muted)">Click a class node above.</p>
+        </div>
+      </div>
+
+      <!-- Multiple -->
+      <div id="diagram-multiple" style="display:none">
+        <div class="inherit-diagram">
+          <div class="inherit-row">
+            <div class="class-node parent" onclick="showNodeDetail('multiple','A')">Class A<br><small style="font-weight:400;color:var(--muted)">parent 1</small></div>
+            <div style="width:60px"></div>
+            <div class="class-node" style="border-color:var(--super-color);color:var(--super-color);background:rgba(255,166,87,0.06)" onclick="showNodeDetail('multiple','B')">Class B<br><small style="font-weight:400;color:var(--muted)">parent 2</small></div>
+          </div>
+          <div class="inherit-row" style="position:relative;height:50px;width:260px">
+            <svg style="position:absolute;left:0;top:0" width="260" height="50" viewBox="0 0 260 50">
+              <line x1="60" y1="0" x2="130" y2="42" stroke="#8b949e" stroke-width="2"/>
+              <line x1="200" y1="0" x2="130" y2="42" stroke="#8b949e" stroke-width="2"/>
+              <polygon points="124,36 130,50 136,36" fill="#8b949e"/>
+            </svg>
+          </div>
+          <div class="class-node child" onclick="showNodeDetail('multiple','C')">Class C<br><small style="font-weight:400;color:var(--muted)">inherits both</small></div>
+        </div>
+        <div class="node-detail" id="detail-multiple">
+          <p style="color:var(--muted)">Click a class node above.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 2 — super() Chain
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 2 — super() Chain</h2>
+      <p>Step through what happens with and without super().__init__()</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="btn-row">
+        <button class="btn active" id="btn-without-super" onclick="showSuperMode('without')">Without super()</button>
+        <button class="btn" id="btn-with-super" onclick="showSuperMode('with')">With super()</button>
+      </div>
+
+      <!-- Without super -->
+      <div id="mode-without">
+        <div class="info-box info-red">
+          <strong>Problem:</strong> B overrides <code>__init__</code> but doesn't call <code>super().__init__()</code>. A's init never runs. Instance variables set by A are missing on the object.
+        </div>
+        <div id="chain-without">
+          <div class="chain-step active" id="ws-0">
+            <div class="step-header"><div class="step-num">1</div><div class="step-title">You call <code>obj = B()</code></div></div>
+            <div class="step-body"><div class="info-box info-blue">Python looks for B's <code>__init__</code>. Finds it. Calls it.</div></div>
+          </div>
+          <div class="chain-step" id="ws-1">
+            <div class="step-header"><div class="step-num">2</div><div class="step-title">B's <code>__init__</code> runs</div></div>
+            <div class="step-body">
+              <div class="code-block"><span class="c-kw">def </span><span class="c-fn">__init__</span>(<span class="c-self">self</span>):
+    <span class="c-fn">print</span>(<span class="c-str">"in B init"</span>)
+    <span class="c-self">self</span>.<span class="c-fn">model</span> = <span class="c-str">"Corolla"</span></div>
+            </div>
+          </div>
+          <div class="chain-step" id="ws-2">
+            <div class="step-header"><div class="step-num">3</div><div class="step-title">A's <code>__init__</code> is NEVER called</div></div>
+            <div class="step-body">
+              <div class="info-box info-red">A set <code>self.make</code> and <code>self.year</code> in its <code>__init__</code>. Since A's init never ran, those attributes don't exist on the object.</div>
+            </div>
+          </div>
+          <div class="chain-step" id="ws-3">
+            <div class="step-header"><div class="step-num">4</div><div class="step-title">Calling <code>obj.describe()</code> crashes</div></div>
+            <div class="step-body">
+              <div class="output-block" style="color:var(--red)">AttributeError: 'B' object has no attribute 'make'</div>
+              <div class="info-box info-orange" style="margin-top:8px">Fix: add <code>super().__init__(make, year)</code> as the first line of B's <code>__init__</code>.</div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn" onclick="resetChain('without')">Reset</button>
+          <button class="btn active" id="btn-next-without" onclick="nextChainStep('without')">Next Step →</button>
+        </div>
+      </div>
+
+      <!-- With super -->
+      <div id="mode-with" style="display:none">
+        <div class="info-box info-green">
+          <strong>Fixed:</strong> B calls <code>super().__init__(make, year)</code> first. A's init runs, sets instance variables, then B continues with its own setup.
+        </div>
+        <div id="chain-with">
+          <div class="chain-step active" id="ws2-0">
+            <div class="step-header"><div class="step-num">1</div><div class="step-title">You call <code>obj = B("Toyota", 2023, "Corolla")</code></div></div>
+            <div class="step-body"><div class="info-box info-blue">Python calls B's <code>__init__</code> with all three args.</div></div>
+          </div>
+          <div class="chain-step" id="ws2-1">
+            <div class="step-header"><div class="step-num">2</div><div class="step-title">B's <code>__init__</code> starts — calls <code>super().__init__(make, year)</code></div></div>
+            <div class="step-body">
+              <div class="code-block"><span class="c-kw">def </span><span class="c-fn">__init__</span>(<span class="c-self">self</span>, make, year, model):
+    <span class="c-super">super()</span>.<span class="c-fn">__init__</span>(make, year)  <span class="c-cmt"># A's init first</span>
+    <span class="c-self">self</span>.model = model</div>
+            </div>
+          </div>
+          <div class="chain-step" id="ws2-2">
+            <div class="step-header"><div class="step-num">3</div><div class="step-title">A's <code>__init__</code> runs — sets <code>self.make</code> and <code>self.year</code></div></div>
+            <div class="step-body">
+              <div class="code-block"><span class="c-kw">def </span><span class="c-fn">__init__</span>(<span class="c-self">self</span>, make, year):
+    <span class="c-self">self</span>.make = make    <span class="c-cmt"># ✓ set</span>
+    <span class="c-self">self</span>.year = year    <span class="c-cmt"># ✓ set</span></div>
+            </div>
+          </div>
+          <div class="chain-step" id="ws2-3">
+            <div class="step-header"><div class="step-num">4</div><div class="step-title">Control returns to B — sets <code>self.model</code></div></div>
+            <div class="step-body"><div class="info-box info-green">All three instance variables exist. <code>obj.describe()</code> works.</div></div>
+          </div>
+          <div class="chain-step" id="ws2-4">
+            <div class="step-header"><div class="step-num">5</div><div class="step-title">Object ready — all attributes available</div></div>
+            <div class="step-body">
+              <div class="output-block">Toyota (2023)
+car.model = Corolla</div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn" onclick="resetChain('with')">Reset</button>
+          <button class="btn active" id="btn-next-with" onclick="nextChainStep('with')">Next Step →</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 3 — MRO Explorer
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 3 — MRO Explorer</h2>
+      <p>Select a scenario to see the Method Resolution Order</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="mro-btn-row">
+        <button class="mro-btn active" onclick="showMRO('single')">Single A→B</button>
+        <button class="mro-btn" onclick="showMRO('multi')">Multi A→B→C</button>
+        <button class="mro-btn" onclick="showMRO('multiple')">Multiple C(A,B)</button>
+        <button class="mro-btn" onclick="showMRO('diamond')">Diamond</button>
+      </div>
+
+      <div id="mro-display"></div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 4 — SAP FI Hierarchy
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 4 — SAP FI Document Hierarchy</h2>
+      <p>Click any class to see what it owns vs inherits</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="sap-tree">
+        <div class="sap-node level-0" onclick="showSapNode('base')">
+          <div class="node-name" style="color:var(--parent-color)">BaseDocument</div>
+          <div class="node-parents">inherits from: object</div>
+        </div>
+        <div class="sap-node level-1" onclick="showSapNode('invoice')">
+          <div class="node-name" style="color:var(--child-color)">InvoiceDocument(BaseDocument)</div>
+          <div class="node-parents">inherits from: BaseDocument</div>
+        </div>
+        <div class="sap-node level-1b" onclick="showSapNode('payment')">
+          <div class="node-name" style="color:var(--super-color)">PaymentDocument(BaseDocument)</div>
+          <div class="node-parents">inherits from: BaseDocument</div>
+        </div>
+        <div class="sap-node level-1c" onclick="showSapNode('mixin')">
+          <div class="node-name" style="color:var(--mro-color)">AuditMixin</div>
+          <div class="node-parents">standalone mixin — no document state</div>
+        </div>
+        <div class="sap-node level-2" onclick="showSapNode('audited')">
+          <div class="node-name" style="color:var(--teal)">AuditedInvoice(InvoiceDocument, AuditMixin)</div>
+          <div class="node-parents">multiple inheritance</div>
+        </div>
+      </div>
+
+      <div class="sap-detail" id="sap-detail">
+        <p style="color:var(--muted)">Click a class above to see its attributes and where each comes from.</p>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /panels -->
+
+<script>
+// =========================================================
+// PANEL 1 — Inheritance Types
+// =========================================================
+const nodeData = {
+  single: {
+    A: { title: 'Class A — the parent', color: 'var(--parent-color)', desc: 'Defines everything from scratch. Has <code>__init__</code>, <code>f1()</code>. Any object of A (or any child of A) can call <code>f1()</code>.', code: null },
+    B: { title: 'Class B — the child', color: 'var(--child-color)', desc: 'Inherits <code>f1()</code> from A automatically. Has its own <code>__init__</code> and <code>f2()</code>. An object of B can call <code>f1()</code>, <code>f2()</code>, and all dunder methods from <code>object</code>.', code: null }
+  },
+  multi: {
+    A: { title: 'Class A — grandparent', color: 'var(--parent-color)', desc: 'Root of the chain. <code>feature_a()</code> is available to B and C without any extra code.', code: null },
+    B: { title: 'Class B — middle', color: 'var(--super-color)', desc: 'Inherits from A, adds <code>feature_b()</code>. C will inherit both <code>feature_a()</code> and <code>feature_b()</code> through B.', code: null },
+    C: { title: 'Class C — final child', color: 'var(--child-color)', desc: 'Inherits the full chain: <code>feature_a()</code> from A, <code>feature_b()</code> from B, plus its own <code>feature_c()</code>. MRO: C → B → A → object.', code: null }
+  },
+  multiple: {
+    A: { title: 'Class A — first parent', color: 'var(--parent-color)', desc: 'Provides <code>feature_a()</code>. When C inherits from both A and B, A is listed first so its methods take priority in name conflicts.', code: null },
+    B: { title: 'Class B — second parent', color: 'var(--super-color)', desc: 'Provides <code>feature_b()</code>. If B defines a method that A also defines, A\'s version wins because A is listed first in <code>class C(A, B)</code>.', code: null },
+    C: { title: 'Class C — inherits from both', color: 'var(--child-color)', desc: 'Has access to <code>feature_a()</code>, <code>feature_b()</code>, and its own <code>feature_c()</code>. MRO: C → A → B → object.', code: null }
+  }
+};
+
+function showType(type) {
+  ['single','multi','multiple'].forEach(t => {
+    document.getElementById('diagram-' + t).style.display = 'none';
+    document.getElementById('tab-' + t).classList.remove('active');
+  });
+  document.getElementById('diagram-' + type).style.display = 'block';
+  document.getElementById('tab-' + type).classList.add('active');
+}
+
+function showNodeDetail(type, cls) {
+  const data = nodeData[type]?.[cls];
+  if (!data) return;
+  const el = document.getElementById('detail-' + type);
+  el.innerHTML = `<h3 style="color:${data.color}">${data.title}</h3><p style="margin-top:6px;font-size:12px;color:var(--muted)">${data.desc}</p>`;
+}
+
+// =========================================================
+// PANEL 2 — super() Chain
+// =========================================================
+let chainSteps = { without: 0, with: 0 };
+
+function showSuperMode(mode) {
+  document.getElementById('mode-without').style.display = mode === 'without' ? 'block' : 'none';
+  document.getElementById('mode-with').style.display = mode === 'with' ? 'block' : 'none';
+  document.getElementById('btn-without-super').classList.toggle('active', mode === 'without');
+  document.getElementById('btn-with-super').classList.toggle('active', mode === 'with');
+}
+
+function resetChain(mode) {
+  chainSteps[mode] = 0;
+  const prefix = mode === 'without' ? 'ws' : 'ws2';
+  document.querySelectorAll(`[id^="${prefix}-"]`).forEach((el, i) => {
+    el.classList.toggle('active', i === 0);
+  });
+  document.getElementById(`btn-next-${mode}`).disabled = false;
+  document.getElementById(`btn-next-${mode}`).textContent = 'Next Step →';
+}
+
+function nextChainStep(mode) {
+  const prefix = mode === 'without' ? 'ws' : 'ws2';
+  const steps = document.querySelectorAll(`[id^="${prefix}-"]`);
+  if (chainSteps[mode] < steps.length - 1) {
+    chainSteps[mode]++;
+    steps[chainSteps[mode]].classList.add('active');
+  }
+  if (chainSteps[mode] === steps.length - 1) {
+    document.getElementById(`btn-next-${mode}`).textContent = 'Done ✓';
+    document.getElementById(`btn-next-${mode}`).disabled = true;
+  }
+}
+
+// =========================================================
+// PANEL 3 — MRO Explorer
+// =========================================================
+const mroScenarios = {
+  single: {
+    diagram: `
+      <div class="mro-diagram">
+        <div class="mro-node base">A</div>
+        <div class="mro-arrow">↓</div>
+        <div class="mro-node derived">B(A)</div>
+      </div>`,
+    sequence: ['B', 'A', 'object'],
+    colors: ['var(--child-color)', 'var(--parent-color)', 'var(--muted)'],
+    result: 'When B.hello() is called, Python looks in B first. If not found, moves to A. Then object.',
+    winner: 'B defines hello() → <strong style="color:var(--child-color)">B.hello</strong> wins. If B doesn\'t have it, A.hello is used.',
+  },
+  multi: {
+    diagram: `
+      <div class="mro-diagram">
+        <div class="mro-node base">A</div>
+        <div class="mro-arrow">↓</div>
+        <div class="mro-node mid">B(A)</div>
+        <div class="mro-arrow">↓</div>
+        <div class="mro-node derived">C(B)</div>
+      </div>`,
+    sequence: ['C', 'B', 'A', 'object'],
+    colors: ['var(--child-color)', 'var(--super-color)', 'var(--parent-color)', 'var(--muted)'],
+    result: 'C.hello() → search C, then B, then A, then object.',
+    winner: 'If C defines hello(): C. Else if B defines it: B. Else if A: A. Else object.',
+  },
+  multiple: {
+    diagram: `
+      <div class="mro-diagram">
+        <div class="mro-row-wrap">
+          <div class="mro-node base">A</div>
+          <div style="width:30px"></div>
+          <div class="mro-node mid">B</div>
+        </div>
+        <div class="mro-arrow" style="text-align:center">↘ ↙</div>
+        <div class="mro-node derived">C(A, B)</div>
+      </div>`,
+    sequence: ['C', 'A', 'B', 'object'],
+    colors: ['var(--child-color)', 'var(--parent-color)', 'var(--super-color)', 'var(--muted)'],
+    result: 'class C(A, B) — A is listed first, so A comes before B in MRO.',
+    winner: 'If both A and B define hello(), <strong style="color:var(--parent-color)">A.hello</strong> wins because A is first in the inheritance list.',
+  },
+  diamond: {
+    diagram: `
+      <div class="mro-diagram">
+        <div class="mro-node base">A (grandparent)</div>
+        <div class="mro-arrow">↗ ↖</div>
+        <div class="mro-row-wrap">
+          <div class="mro-node mid">B(A)</div>
+          <div style="width:20px"></div>
+          <div class="mro-node" style="border-color:var(--mro-color);color:var(--mro-color);background:rgba(188,140,255,0.08)">C(A)</div>
+        </div>
+        <div class="mro-arrow">↘ ↙</div>
+        <div class="mro-node derived">D(B, C)</div>
+      </div>`,
+    sequence: ['D', 'B', 'C', 'A', 'object'],
+    colors: ['var(--child-color)', 'var(--super-color)', 'var(--mro-color)', 'var(--parent-color)', 'var(--muted)'],
+    result: 'Diamond: D inherits from B and C, both of which inherit from A. Without MRO, A.hello could run twice.',
+    winner: 'MRO: D → B → C → A → object. A.hello runs <strong>exactly once</strong>. <code>super()</code> in B chains to C, not directly to A.',
+  }
+};
+
+function showMRO(scenario) {
+  document.querySelectorAll('.mro-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const s = mroScenarios[scenario];
+  const seqHtml = s.sequence.map((name, i) =>
+    `<span class="mro-seq-item" style="background:rgba(0,0,0,0.3);border:1px solid ${s.colors[i]};color:${s.colors[i]}">${name}</span>` +
+    (i < s.sequence.length - 1 ? '<span class="mro-seq-arrow">→</span>' : '')
+  ).join('');
+
+  document.getElementById('mro-display').innerHTML = `
+    ${s.diagram}
+    <div class="section-title" style="margin-top:16px">MRO sequence (left = searched first)</div>
+    <div class="mro-sequence">${seqHtml}</div>
+    <div class="mro-result">
+      <strong>When a method is called:</strong> ${s.result}<br><br>
+      <strong>Winner:</strong> ${s.winner}
+    </div>
+    <div style="margin-top:12px">
+      <div class="code-block"><span class="c-fn">print</span>(<span class="c-cls">${s.sequence[0]}</span>.__mro__)
+<span class="c-cmt"># (${s.sequence.map(n => `&lt;class '${n}'&gt;`).join(', ')})</span></div>
+    </div>
+  `;
+}
+
+// =========================================================
+// PANEL 4 — SAP FI Hierarchy
+// =========================================================
+const sapNodes = {
+  base: {
+    title: 'BaseDocument',
+    color: 'var(--parent-color)',
+    mro: 'BaseDocument → object',
+    attrs: [
+      { source: 'own', name: 'COMPANY_CODE', desc: 'class variable — "1000"' },
+      { source: 'own', name: 'doc_number', desc: 'instance variable — set in __init__' },
+      { source: 'own', name: 'posting_date', desc: 'instance variable — set in __init__' },
+      { source: 'own', name: 'validate()', desc: 'returns True if doc_number and posting_date are set' },
+      { source: 'own', name: 'to_dict()', desc: 'returns dict with doc_number, posting_date, company_code' },
+      { source: 'own', name: '__str__()', desc: 'returns "BaseDocument(doc_number, posting_date)"' },
+      { source: 'object', name: '__new__()', desc: 'inherited from object — allocates memory' },
+    ]
+  },
+  invoice: {
+    title: 'InvoiceDocument(BaseDocument)',
+    color: 'var(--child-color)',
+    mro: 'InvoiceDocument → BaseDocument → object',
+    attrs: [
+      { source: 'inherited', name: 'COMPANY_CODE', desc: 'from BaseDocument' },
+      { source: 'inherited', name: 'doc_number', desc: 'from BaseDocument.__init__ via super()' },
+      { source: 'inherited', name: 'posting_date', desc: 'from BaseDocument.__init__ via super()' },
+      { source: 'own', name: 'vendor_id', desc: 'instance variable — added by InvoiceDocument.__init__' },
+      { source: 'own', name: 'amount', desc: 'instance variable — added by InvoiceDocument.__init__' },
+      { source: 'inherited', name: 'validate()', desc: 'from BaseDocument — no need to re-implement' },
+      { source: 'own', name: 'classify()', desc: '"HIGH_VALUE" if amount > 100,000 else "STANDARD"' },
+      { source: 'own', name: 'to_dict()', desc: 'calls super().to_dict() then adds vendor_id, amount, classification' },
+    ]
+  },
+  payment: {
+    title: 'PaymentDocument(BaseDocument)',
+    color: 'var(--super-color)',
+    mro: 'PaymentDocument → BaseDocument → object',
+    attrs: [
+      { source: 'inherited', name: 'COMPANY_CODE', desc: 'from BaseDocument' },
+      { source: 'inherited', name: 'doc_number', desc: 'from BaseDocument.__init__ via super()' },
+      { source: 'inherited', name: 'posting_date', desc: 'from BaseDocument.__init__ via super()' },
+      { source: 'own', name: 'payment_method', desc: 'instance variable — e.g. "SEPA", "CHECK"' },
+      { source: 'own', name: 'amount', desc: 'instance variable' },
+      { source: 'inherited', name: 'validate()', desc: 'from BaseDocument — same method, no duplication' },
+      { source: 'own', name: 'to_dict()', desc: 'calls super().to_dict() then adds payment_method, amount' },
+    ]
+  },
+  mixin: {
+    title: 'AuditMixin',
+    color: 'var(--mro-color)',
+    mro: 'AuditMixin → object',
+    attrs: [
+      { source: 'own', name: 'log_change(field, old, new)', desc: 'prints: AUDIT: {doc_number} | {field}: old → new. Uses self.doc_number — expects the other parent to have set it.' },
+    ]
+  },
+  audited: {
+    title: 'AuditedInvoice(InvoiceDocument, AuditMixin)',
+    color: 'var(--teal)',
+    mro: 'AuditedInvoice → InvoiceDocument → BaseDocument → AuditMixin → object',
+    attrs: [
+      { source: 'inherited', name: 'COMPANY_CODE', desc: 'from BaseDocument (via InvoiceDocument)' },
+      { source: 'inherited', name: 'doc_number', desc: 'from BaseDocument (via InvoiceDocument → super())' },
+      { source: 'inherited', name: 'vendor_id', desc: 'from InvoiceDocument' },
+      { source: 'inherited', name: 'amount', desc: 'from InvoiceDocument' },
+      { source: 'inherited', name: 'validate()', desc: 'from BaseDocument' },
+      { source: 'inherited', name: 'classify()', desc: 'from InvoiceDocument' },
+      { source: 'inherited', name: 'to_dict()', desc: 'from InvoiceDocument (which calls BaseDocument.to_dict via super())' },
+      { source: 'inherited', name: 'log_change()', desc: 'from AuditMixin — works because self.doc_number exists' },
+    ]
+  }
+};
+
+function showSapNode(key) {
+  document.querySelectorAll('.sap-node').forEach(n => n.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+
+  const d = sapNodes[key];
+  const rows = d.attrs.map(a => `
+    <div class="attr-row">
+      <span class="attr-source">${a.source}</span>
+      <span class="attr-name ${a.source === 'inherited' ? 'inherited' : ''}">${a.name}</span>
+      <span style="color:var(--muted);font-size:11px;margin-left:8px">${a.desc}</span>
+    </div>`).join('');
+
+  document.getElementById('sap-detail').innerHTML = `
+    <h3 style="color:${d.color}">${d.title}</h3>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">MRO: ${d.mro}</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px">
+      <span style="color:var(--child-color)">■</span> own &nbsp;&nbsp;
+      <span style="color:var(--parent-color)">■</span> inherited &nbsp;&nbsp;
+      <span style="color:var(--muted)">■</span> from object
+    </div>
+    ${rows}
+  `;
+}
+
+// Auto-load defaults
+showMRO('single');
+document.querySelectorAll('.mro-btn')[0].classList.add('active');
+</script>
+
+</body>
+</html>
