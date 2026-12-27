@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 06 — Polymorphism via Duck Typing</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #c9d1d9; --muted: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --yellow: #d29922; --red: #f85149;
+    --purple: #bc8cff; --orange: #ffa657; --teal: #39d353;
+    --duck: #58a6ff; --notduck: #f85149; --maybe: #ffa657;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+
+  .page-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 32px; }
+  .page-header h1 { font-size: 20px; color: var(--accent); font-weight: 600; }
+  .page-header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); min-height: calc(100vh - 80px); }
+  .panel { background: var(--surface); display: flex; flex-direction: column; }
+  .panel-header { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .panel-header h2 { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.5px; text-transform: uppercase; }
+  .panel-header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .panel-body { padding: 20px; flex: 1; overflow-y: auto; }
+
+  .code-block { background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 14px; font-family: 'Cascadia Code','Fira Code',monospace; font-size: 12px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+  .output-block { background: #010409; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; font-family: 'Cascadia Code','Fira Code',monospace; font-size: 12px; color: var(--green); line-height: 1.7; margin-top: 8px; }
+  .c-kw{color:#ff7b72}.c-fn{color:#d2a8ff}.c-cls{color:#79c0ff}.c-str{color:#a5d6ff}.c-num{color:#79c0ff}.c-cmt{color:#8b949e;font-style:italic}.c-self{color:#3fb950}.c-hint{color:#ffa657}
+
+  .btn { padding: 7px 16px; border-radius: 6px; border: 1px solid var(--border); background: #21262d; color: var(--text); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .btn:hover { background: #30363d; border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #0d1117; border-color: var(--accent); font-weight: 600; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+  .info-box { border-radius: 6px; padding: 12px 14px; margin: 10px 0; font-size: 12px; line-height: 1.6; }
+  .info-blue   { background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); }
+  .info-green  { background: rgba(63,185,80,0.08); border-left: 3px solid var(--green); }
+  .info-orange { background: rgba(255,166,87,0.08); border-left: 3px solid var(--orange); }
+  .info-red    { background: rgba(248,81,73,0.08); border-left: 3px solid var(--red); }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 8px; }
+
+  /* =========================================================
+     PANEL 1 — Duck Test Selector
+  ========================================================= */
+  .class-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .class-card { border: 2px solid var(--border); border-radius: 8px; padding: 14px; cursor: pointer; transition: all 0.2s; }
+  .class-card:hover { background: rgba(255,255,255,0.03); }
+  .class-card.selected-duck    { border-color: var(--duck);   background: rgba(88,166,255,0.08); }
+  .class-card.selected-notduck { border-color: var(--notduck);background: rgba(248,81,73,0.08); }
+  .class-card .cc-name { font-family: monospace; font-weight: 700; font-size: 14px; }
+  .class-card .cc-method { font-family: monospace; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .duck-verdict { margin-top: 14px; padding: 14px; border-radius: 8px; text-align: center; display: none; }
+  .duck-verdict.show { display: block; }
+  .duck-verdict .vt { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .duck-verdict .vd { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* =========================================================
+     PANEL 2 — Type Hint vs Runtime
+  ========================================================= */
+  .hint-row { display: flex; align-items: stretch; gap: 1px; background: var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+  .hint-col { flex: 1; padding: 14px; background: var(--surface); }
+  .hint-col h3 { font-size: 12px; font-weight: 600; margin-bottom: 10px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .hint-step { padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 12px; opacity: 0.4; transition: opacity 0.3s; }
+  .hint-step.lit { opacity: 1; }
+  .hint-step.pass-step { background: rgba(63,185,80,0.1); border-left: 3px solid var(--green); }
+  .hint-step.fail-step { background: rgba(248,81,73,0.1); border-left: 3px solid var(--red); }
+  .hint-step.check-step { background: rgba(88,166,255,0.1); border-left: 3px solid var(--accent); }
+
+  /* =========================================================
+     PANEL 3 — SAP FI Document Batch
+  ========================================================= */
+  .doc-queue { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .doc-item { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+  .doc-item:hover { background: rgba(255,255,255,0.03); }
+  .doc-item.posted { opacity: 0.5; border-color: var(--green); }
+  .doc-item .doc-type { font-family: monospace; font-size: 12px; font-weight: 700; }
+  .doc-item .doc-num  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .doc-item .doc-status { font-size: 11px; }
+  .doc-output { margin-top: 10px; }
+  .doc-output-line { font-family: monospace; font-size: 12px; color: var(--green); padding: 3px 0; }
+
+  /* =========================================================
+     PANEL 4 — Classifier Swap
+  ========================================================= */
+  .classifier-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .clf-tab { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: #21262d; color: var(--text); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .clf-tab:hover { background: #30363d; }
+  .clf-tab.active { background: var(--purple); color: #0d1117; border-color: var(--purple); font-weight: 600; }
+  .invoice-row { padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; border: 1px solid var(--border); font-family: monospace; font-size: 12px; }
+  .invoice-row .inv-num { color: var(--accent); }
+  .invoice-row .inv-label { font-weight: 700; }
+  .inv-high  { border-color: var(--red);    background: rgba(248,81,73,0.06); }
+  .inv-high  .inv-label { color: var(--red); }
+  .inv-std   { border-color: var(--green);  background: rgba(63,185,80,0.06); }
+  .inv-std   .inv-label { color: var(--green); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Chapter 06 — Polymorphism via Duck Typing</h1>
+  <p>Duck test · type hint vs runtime · SAP FI batch posting · classifier swap</p>
+</div>
+
+<div class="panels">
+
+  <!-- ===================================================
+       PANEL 1 — Duck Test
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 1 — The Duck Test</h2>
+      <p>Click a class — does it have build()? Does it pass the duck test?</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="info-box info-blue">
+        The <code>Alien.code(machine)</code> method calls <code>machine.build()</code>.
+        That is the <strong>only requirement</strong>. Click each class to test it.
+      </div>
+
+      <div class="class-cards" id="duck-cards">
+        <div class="class-card" onclick="duckTest(this,'Laptop','build()','Laptop builds','duck')">
+          <div class="cc-name" style="color:var(--duck)">Laptop</div>
+          <div class="cc-method">def build(self): ...</div>
+          <div class="cc-method">#Duck — has build()</div>
+        </div>
+        <div class="class-card" onclick="duckTest(this,'Desktop','build()','Desktop builds','duck')">
+          <div class="cc-name" style="color:var(--duck)">Desktop</div>
+          <div class="cc-method">def build(self): ...</div>
+          <div class="cc-method">#crow — also has build()</div>
+        </div>
+        <div class="class-card" onclick="duckTest(this,'Tablet','open_pdf()','AttributeError','notduck')">
+          <div class="cc-name" style="color:var(--notduck)">Tablet</div>
+          <div class="cc-method">def open_pdf(self): ...</div>
+          <div class="cc-method">no build() method</div>
+        </div>
+        <div class="class-card" onclick="duckTest(this,'BrokenLaptop','build()','BrokenLaptop still builds','duck')">
+          <div class="cc-name" style="color:var(--duck)">BrokenLaptop</div>
+          <div class="cc-method">def build(self): ...</div>
+          <div class="cc-method">unrelated name — has build()</div>
+        </div>
+      </div>
+
+      <div class="duck-verdict" id="duck-verdict">
+        <div class="vt" id="duck-verdict-title"></div>
+        <div class="vd" id="duck-verdict-body"></div>
+      </div>
+
+      <div id="duck-output" style="display:none; margin-top:12px">
+        <div class="section-title">Output when navin.code(obj) is called</div>
+        <div class="output-block" id="duck-output-text"></div>
+      </div>
+
+      <hr class="divider">
+      <div class="section-title">Duck typing rule</div>
+      <div class="code-block"><span class="c-kw">class </span><span class="c-cls">Alien</span>:
+    <span class="c-kw">def </span><span class="c-fn">code</span>(<span class="c-self">self</span>, machine: <span class="c-hint">Laptop</span>):
+        print(<span class="c-str">"Alien Building.."</span>)
+        machine.<span class="c-fn">build</span>()   <span class="c-cmt"># ← only check Python makes</span></div>
+      <div class="info-box info-orange" style="margin-top:8px">
+        Python does <strong>not</strong> check <code>isinstance(machine, Laptop)</code>. It calls <code>build()</code>. If the method exists: success. If not: <code>AttributeError</code>.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 2 — Type Hint vs Runtime
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 2 — Type Hint vs Runtime</h2>
+      <p>Step through what Python actually checks when you call navin.code(obj)</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="btn-row">
+        <button class="btn active" id="hint-btn-pass" onclick="showHintMode('pass')">Pass Desktop (not Laptop)</button>
+        <button class="btn" id="hint-btn-fail" onclick="showHintMode('fail')">Pass Tablet (no build)</button>
+      </div>
+
+      <!-- Pass mode -->
+      <div id="hint-mode-pass">
+        <div class="code-block"><span class="c-fn">navin</span>.code(<span class="c-hint">beast</span>)   <span class="c-cmt"># beast = Desktop()</span></div>
+
+        <div class="section-title" style="margin-top:14px">What Python does — step by step</div>
+        <div id="hint-steps-pass">
+          <div class="hint-step check-step lit">1. Find <code>code</code> method on <code>navin</code> (Alien) ✓</div>
+          <div class="hint-step check-step" id="hs-p1">2. Bind <code>machine = beast</code> (Desktop object) — no type check ✓</div>
+          <div class="hint-step check-step" id="hs-p2">3. Execute <code>print("Alien Building..")</code></div>
+          <div class="hint-step check-step" id="hs-p3">4. Look up <code>build</code> attribute on <code>beast</code> (Desktop)</div>
+          <div class="hint-step pass-step" id="hs-p4">5. <code>build</code> found on Desktop ✓ — call it</div>
+          <div class="hint-step pass-step" id="hs-p5">6. Output: "Alien Building.." then "Desktop builds" ✓</div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn" onclick="resetHintSteps('pass')">Reset</button>
+          <button class="btn active" id="hint-next-pass" onclick="nextHintStep('pass')">Next Step →</button>
+        </div>
+        <div class="output-block" id="hint-output-pass" style="margin-top:12px;display:none">Alien Building..
+Desktop builds</div>
+      </div>
+
+      <!-- Fail mode -->
+      <div id="hint-mode-fail" style="display:none">
+        <div class="code-block"><span class="c-fn">navin</span>.code(<span class="c-hint">lenovo_tab</span>)   <span class="c-cmt"># Tablet — no build()</span></div>
+
+        <div class="section-title" style="margin-top:14px">What Python does — step by step</div>
+        <div id="hint-steps-fail">
+          <div class="hint-step check-step lit">1. Find <code>code</code> method on <code>navin</code> (Alien) ✓</div>
+          <div class="hint-step check-step" id="hs-f1">2. Bind <code>machine = lenovo_tab</code> (Tablet) — no type check ✓</div>
+          <div class="hint-step check-step" id="hs-f2">3. Execute <code>print("Alien Building..")</code></div>
+          <div class="hint-step check-step" id="hs-f3">4. Look up <code>build</code> attribute on <code>lenovo_tab</code> (Tablet)</div>
+          <div class="hint-step fail-step" id="hs-f4">5. <code>build</code> NOT found — AttributeError raised ✗</div>
+          <div class="hint-step fail-step" id="hs-f5">6. Crash: 'Tablet' object has no attribute 'build'</div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn" onclick="resetHintSteps('fail')">Reset</button>
+          <button class="btn active" id="hint-next-fail" onclick="nextHintStep('fail')">Next Step →</button>
+        </div>
+        <div class="output-block" id="hint-output-fail" style="margin-top:12px;display:none;color:var(--red)">Alien Building..
+AttributeError: 'Tablet' object has no attribute 'build'</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 3 — SAP FI Batch Posting
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 3 — SAP FI Batch Posting</h2>
+      <p>post_all() calls doc.post() — duck typing across three document types</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="info-box info-blue">
+        <code>post_all(documents)</code> loops over a mixed list. Each document type implements <code>post()</code> differently. No base class, no inheritance — pure duck typing.
+      </div>
+
+      <div class="code-block" style="margin-bottom:12px"><span class="c-kw">def </span><span class="c-fn">post_all</span>(documents):
+    <span class="c-kw">for </span>doc <span class="c-kw">in </span>documents:
+        doc.<span class="c-fn">post</span>()   <span class="c-cmt"># duck typing</span></div>
+
+      <div class="section-title">Document batch — click each to post it</div>
+      <div class="doc-queue" id="doc-queue">
+        <div class="doc-item" onclick="postDoc(this, 0)" data-idx="0">
+          <div>
+            <div class="doc-type" style="color:var(--accent)">InvoiceDocument</div>
+            <div class="doc-num">5100001234 · EUR 142,500.00</div>
+          </div>
+          <div class="doc-status" id="doc-status-0">click to post →</div>
+        </div>
+        <div class="doc-item" onclick="postDoc(this, 1)" data-idx="1">
+          <div>
+            <div class="doc-type" style="color:var(--orange)">PaymentDocument</div>
+            <div class="doc-num">1500005678 · SEPA</div>
+          </div>
+          <div class="doc-status" id="doc-status-1">click to post →</div>
+        </div>
+        <div class="doc-item" onclick="postDoc(this, 2)" data-idx="2">
+          <div>
+            <div class="doc-type" style="color:var(--purple)">JournalEntry</div>
+            <div class="doc-num">0000000099 · FX revaluation Q4</div>
+          </div>
+          <div class="doc-status" id="doc-status-2">click to post →</div>
+        </div>
+        <div class="doc-item" onclick="postDoc(this, 3)" data-idx="3">
+          <div>
+            <div class="doc-type" style="color:var(--accent)">InvoiceDocument</div>
+            <div class="doc-num">5100001235 · EUR 8,200.00</div>
+          </div>
+          <div class="doc-status" id="doc-status-3">click to post →</div>
+        </div>
+      </div>
+
+      <div class="doc-output" id="doc-output"></div>
+
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn" onclick="postAll()">Post All</button>
+        <button class="btn" onclick="resetDocs()">Reset</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 4 — Classifier Swap
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 4 — Classifier Duck Typing</h2>
+      <p>Swap the LLM backend without changing the pipeline function</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="info-box info-blue">
+        <code>run_pipeline(classifier, documents)</code> calls <code>classifier.classify(text)</code>.
+        Select a backend — the pipeline code never changes.
+      </div>
+
+      <div class="classifier-tabs">
+        <div class="clf-tab active" onclick="selectClassifier('openai',this)">OpenAIClassifier</div>
+        <div class="clf-tab" onclick="selectClassifier('anthropic',this)">AnthropicClassifier</div>
+        <div class="clf-tab" onclick="selectClassifier('rule',this)">RuleBasedClassifier</div>
+      </div>
+
+      <div id="clf-code-block" class="code-block" style="margin-bottom:14px"></div>
+
+      <div class="section-title">Pipeline results for 4 invoices</div>
+      <div id="clf-results"></div>
+
+      <hr class="divider">
+      <div class="code-block"><span class="c-kw">def </span><span class="c-fn">run_pipeline</span>(classifier, documents):
+    <span class="c-kw">for </span>doc <span class="c-kw">in </span>documents:
+        result = classifier.<span class="c-fn">classify</span>(doc[<span class="c-str">"text"</span>])
+        <span class="c-fn">print</span>(doc[<span class="c-str">"doc_number"</span>], result)
+<span class="c-cmt">
+# Same function — any object with classify() works</span></div>
+      <div class="info-box info-green" style="margin-top:8px">
+        No base class. No inheritance. Three completely independent classifiers — all ducks because they all have <code>classify(doc_text)</code>.
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /panels -->
+
+<script>
+// =========================================================
+// PANEL 1 — Duck Test
+// =========================================================
+const duckData = {
+  Laptop: {
+    result: 'duck',
+    title: '✓ Duck',
+    titleColor: 'var(--duck)',
+    bg: 'rgba(88,166,255,0.08)',
+    border: 'var(--duck)',
+    body: '<code>Laptop</code> has <code>build()</code>. Duck test passes. <code>navin.code(asus_rog)</code> works.',
+    output: 'Alien Building..\nLaptop builds'
+  },
+  Desktop: {
+    result: 'duck',
+    title: '✓ Duck (crow that quacks)',
+    titleColor: 'var(--duck)',
+    bg: 'rgba(88,166,255,0.08)',
+    border: 'var(--duck)',
+    body: '<code>Desktop</code> and <code>Laptop</code> share no inheritance. But Desktop has <code>build()</code>. The duck test does not care about the class name — only the method.',
+    output: 'Alien Building..\nDesktop builds'
+  },
+  Tablet: {
+    result: 'notduck',
+    title: '✗ Not a duck',
+    titleColor: 'var(--notduck)',
+    bg: 'rgba(248,81,73,0.08)',
+    border: 'var(--notduck)',
+    body: '<code>Tablet</code> has <code>open_pdf()</code> but no <code>build()</code>. Duck test fails. Python raises <code>AttributeError</code>.',
+    output: 'Alien Building..\nAttributeError: \'Tablet\' object has no attribute \'build\''
+  },
+  BrokenLaptop: {
+    result: 'duck',
+    title: '✓ Duck (name doesn\'t matter)',
+    titleColor: 'var(--duck)',
+    bg: 'rgba(88,166,255,0.08)',
+    border: 'var(--duck)',
+    body: '<code>BrokenLaptop</code> has nothing to do with <code>Laptop</code> — no inheritance, different name. But it has <code>build()</code>. Duck test passes.',
+    output: 'Alien Building..\nBrokenLaptop still builds (duck test passes)'
+  }
+};
+
+function duckTest(el, name, method, output, verdict) {
+  document.querySelectorAll('.class-card').forEach(c => c.className = 'class-card');
+  el.classList.add(verdict === 'duck' ? 'selected-duck' : 'selected-notduck');
+
+  const d = duckData[name];
+  const v = document.getElementById('duck-verdict');
+  v.className = 'duck-verdict show';
+  v.style.background = d.bg;
+  v.style.border = `1px solid ${d.border}`;
+  v.style.borderRadius = '8px';
+  document.getElementById('duck-verdict-title').style.color = d.titleColor;
+  document.getElementById('duck-verdict-title').textContent = d.title;
+  document.getElementById('duck-verdict-body').innerHTML = d.body;
+
+  const out = document.getElementById('duck-output');
+  out.style.display = 'block';
+  const outEl = document.getElementById('duck-output-text');
+  if (verdict === 'notduck') {
+    outEl.style.color = 'var(--red)';
+  } else {
+    outEl.style.color = 'var(--green)';
+  }
+  outEl.textContent = output;
+}
+
+// =========================================================
+// PANEL 2 — Type Hint Steps
+// =========================================================
+let hintStep = { pass: 0, fail: 0 };
+
+function showHintMode(mode) {
+  document.getElementById('hint-mode-pass').style.display = mode === 'pass' ? 'block' : 'none';
+  document.getElementById('hint-mode-fail').style.display = mode === 'fail' ? 'block' : 'none';
+  document.getElementById('hint-btn-pass').classList.toggle('active', mode === 'pass');
+  document.getElementById('hint-btn-fail').classList.toggle('active', mode === 'fail');
+}
+
+function resetHintSteps(mode) {
+  hintStep[mode] = 0;
+  const prefix = mode === 'pass' ? 'hs-p' : 'hs-f';
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById(prefix + i);
+    if (el) el.classList.remove('lit');
+  }
+  document.getElementById(`hint-output-${mode}`).style.display = 'none';
+  document.getElementById(`hint-next-${mode}`).disabled = false;
+  document.getElementById(`hint-next-${mode}`).textContent = 'Next Step →';
+}
+
+function nextHintStep(mode) {
+  hintStep[mode]++;
+  const prefix = mode === 'pass' ? 'hs-p' : 'hs-f';
+  const el = document.getElementById(prefix + hintStep[mode]);
+  if (el) el.classList.add('lit');
+  if (hintStep[mode] === 5) {
+    document.getElementById(`hint-output-${mode}`).style.display = 'block';
+    document.getElementById(`hint-next-${mode}`).textContent = 'Done ✓';
+    document.getElementById(`hint-next-${mode}`).disabled = true;
+  }
+}
+
+// =========================================================
+// PANEL 3 — SAP FI Batch
+// =========================================================
+const docOutput = [
+  'InvoiceDocument 5100001234: posting EUR 142,500.00 to ACDOCA',
+  'PaymentDocument 1500005678: clearing via SEPA',
+  'JournalEntry 0000000099: manual posting — FX revaluation Q4',
+  'InvoiceDocument 5100001235: posting EUR 8,200.00 to ACDOCA',
+];
+let docPosted = [false, false, false, false];
+
+function postDoc(el, idx) {
+  if (docPosted[idx]) return;
+  docPosted[idx] = true;
+  el.classList.add('posted');
+  document.getElementById('doc-status-' + idx).textContent = '✓ posted';
+  document.getElementById('doc-status-' + idx).style.color = 'var(--green)';
+
+  const out = document.getElementById('doc-output');
+  const line = document.createElement('div');
+  line.className = 'doc-output-line';
+  line.textContent = docOutput[idx];
+  out.appendChild(line);
+}
+
+function postAll() {
+  document.querySelectorAll('.doc-item').forEach((el, i) => postDoc(el, i));
+}
+
+function resetDocs() {
+  docPosted = [false, false, false, false];
+  document.querySelectorAll('.doc-item').forEach((el, i) => {
+    el.classList.remove('posted');
+    document.getElementById('doc-status-' + i).textContent = 'click to post →';
+    document.getElementById('doc-status-' + i).style.color = '';
+  });
+  document.getElementById('doc-output').innerHTML = '';
+}
+
+// =========================================================
+// PANEL 4 — Classifier
+// =========================================================
+const classifiers = {
+  openai: {
+    code: `<span class="c-kw">class </span><span class="c-cls">OpenAIClassifier</span>:\n    <span class="c-kw">def </span><span class="c-fn">classify</span>(<span class="c-self">self</span>, doc_text: str) -> str:\n        <span class="c-cmt"># calls OpenAI API → returns label</span>\n        <span class="c-kw">return </span><span class="c-str">"HIGH_VALUE"</span>   <span class="c-cmt"># all HIGH_VALUE (simulated)</span>`,
+    results: [
+      { num: '5100001234', text: 'vendor ABC, amount 142500', label: 'HIGH_VALUE', cls: 'inv-high' },
+      { num: '5100001235', text: 'vendor XYZ, amount 8200',  label: 'HIGH_VALUE', cls: 'inv-high' },
+      { num: '5100001236', text: 'vendor DEF, amount 55000', label: 'HIGH_VALUE', cls: 'inv-high' },
+      { num: '5100001237', text: 'vendor GHI, amount 3100',  label: 'HIGH_VALUE', cls: 'inv-high' },
+    ]
+  },
+  anthropic: {
+    code: `<span class="c-kw">class </span><span class="c-cls">AnthropicClassifier</span>:\n    <span class="c-kw">def </span><span class="c-fn">classify</span>(<span class="c-self">self</span>, doc_text: str) -> str:\n        <span class="c-cmt"># calls Anthropic API → returns label</span>\n        <span class="c-kw">return </span><span class="c-str">"STANDARD"</span>   <span class="c-cmt"># all STANDARD (simulated)</span>`,
+    results: [
+      { num: '5100001234', text: 'vendor ABC, amount 142500', label: 'STANDARD', cls: 'inv-std' },
+      { num: '5100001235', text: 'vendor XYZ, amount 8200',  label: 'STANDARD', cls: 'inv-std' },
+      { num: '5100001236', text: 'vendor DEF, amount 55000', label: 'STANDARD', cls: 'inv-std' },
+      { num: '5100001237', text: 'vendor GHI, amount 3100',  label: 'STANDARD', cls: 'inv-std' },
+    ]
+  },
+  rule: {
+    code: `<span class="c-kw">class </span><span class="c-cls">RuleBasedClassifier</span>:\n    <span class="c-kw">def </span><span class="c-fn">classify</span>(<span class="c-self">self</span>, doc_text: str) -> str:\n        <span class="c-cmt"># regex rules — no LLM needed</span>\n        <span class="c-kw">if </span><span class="c-str">"142500"</span> <span class="c-kw">in </span>doc_text <span class="c-kw">or </span><span class="c-str">"55000"</span> <span class="c-kw">in </span>doc_text:\n            <span class="c-kw">return </span><span class="c-str">"HIGH_VALUE"</span>\n        <span class="c-kw">return </span><span class="c-str">"STANDARD"</span>`,
+    results: [
+      { num: '5100001234', text: 'vendor ABC, amount 142500', label: 'HIGH_VALUE', cls: 'inv-high' },
+      { num: '5100001235', text: 'vendor XYZ, amount 8200',  label: 'STANDARD',   cls: 'inv-std' },
+      { num: '5100001236', text: 'vendor DEF, amount 55000', label: 'HIGH_VALUE', cls: 'inv-high' },
+      { num: '5100001237', text: 'vendor GHI, amount 3100',  label: 'STANDARD',   cls: 'inv-std' },
+    ]
+  }
+};
+
+function selectClassifier(key, el) {
+  document.querySelectorAll('.clf-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+
+  const c = classifiers[key];
+  document.getElementById('clf-code-block').innerHTML = c.code;
+
+  const rows = c.results.map(r => `
+    <div class="invoice-row ${r.cls}">
+      <span class="inv-num">${r.num}</span>
+      <span style="color:var(--muted);margin:0 8px">|</span>
+      <span style="color:var(--muted)">${r.text}</span>
+      <span style="margin-left:auto"></span>
+      <span class="inv-label">${r.label}</span>
+    </div>`).join('');
+  document.getElementById('clf-results').innerHTML = rows;
+}
+
+// Auto-load defaults
+selectClassifier('openai', document.querySelector('.clf-tab'));
+</script>
+
+</body>
+</html>
