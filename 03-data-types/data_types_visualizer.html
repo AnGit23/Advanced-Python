@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Data Types — Visual Guide</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d2e; --surface2: #242740; --border: #2e3250;
+    --text: #e2e4f0; --muted: #8b8fa8;
+    --blue: #4f8ef7; --orange: #f7944f; --green: #4fdb94;
+    --red: #f74f6a; --purple: #a855f7; --yellow: #f7d94f;
+    --list: #4f8ef7; --tuple: #a855f7; --set: #4fdb94; --dict: #f7944f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 32px 40px 24px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 1.6rem; font-weight: 700; }
+  header p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+  nav { display: flex; gap: 8px; padding: 16px 40px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab { padding: 8px 20px; border-radius: 6px; cursor: pointer; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; font-weight: 500; transition: all 0.2s; }
+  .tab:hover { border-color: var(--blue); color: var(--text); }
+  .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .panel { display: none; padding: 36px 40px; }
+  .panel.active { display: block; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+  h3 { font-size: 0.95rem; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
+  p { color: var(--muted); line-height: 1.65; margin-bottom: 16px; font-size: 0.93rem; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 24px; }
+  .sap { background: rgba(79,219,148,0.07); border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 16px 0; font-size: 0.88rem; }
+  .sap strong { color: var(--green); }
+  code { background: var(--surface2); border-radius: 4px; padding: 1px 7px; font-family: 'Consolas', monospace; font-size: 0.84em; color: var(--blue); }
+  pre { background: var(--surface2); border-radius: 8px; padding: 16px; font-size: 0.82rem; line-height: 1.9; color: var(--muted); overflow-x: auto; font-family: 'Consolas', monospace; }
+  .btn { padding: 9px 20px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; background: var(--surface2); color: var(--muted); }
+  .btn:hover { border-color: var(--blue); color: var(--text); }
+  .btn.sel-list   { border-color: var(--list);   color: var(--list);   background: rgba(79,142,247,0.1); }
+  .btn.sel-tuple  { border-color: var(--tuple);  color: var(--tuple);  background: rgba(168,85,247,0.1); }
+  .btn.sel-set    { border-color: var(--set);    color: var(--set);    background: rgba(79,219,148,0.1); }
+  .btn.sel-dict   { border-color: var(--dict);   color: var(--dict);   background: rgba(247,148,79,0.1); }
+  .btn-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .type-card { background: var(--surface2); border-radius: 10px; padding: 20px; border: 2px solid var(--border); cursor: pointer; transition: all 0.2s; }
+  .type-card:hover { transform: translateY(-2px); }
+  .type-card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+  .type-card p { font-size: 0.8rem; margin-bottom: 0; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; margin: 3px 2px; }
+  @media (max-width: 700px) { header, nav, .panel { padding-left: 20px; padding-right: 20px; } .grid4 { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Python Data Types — Visual Guide</h1>
+  <p>Chapter 03 · python-learning · List, Tuple, Set, Dictionary</p>
+</header>
+<nav>
+  <div class="tab active" onclick="showPanel('chooser')">Which Type?</div>
+  <div class="tab" onclick="showPanel('ops')">Operations Explorer</div>
+  <div class="tab" onclick="showPanel('set')">Set Algebra</div>
+  <div class="tab" onclick="showPanel('pipeline')">AI Pipeline View</div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 1 — TYPE CHOOSER
+══════════════════════════════════════════════════════ -->
+<div id="panel-chooser" class="panel active">
+  <h2>Which Type Should I Use?</h2>
+  <p>Click the type cards to see properties, when to use, and SAP FI examples. Or answer the questions below to get a recommendation.</p>
+
+  <div class="grid4">
+    <div class="type-card" id="card-list" onclick="showCard('list')" style="border-color:var(--list)">
+      <h4 style="color:var(--list)">list [ ]</h4>
+      <p>Ordered · Mutable · Duplicates OK</p>
+      <div style="margin-top:10px">
+        <span class="badge" style="background:rgba(79,142,247,0.15);color:var(--list)">ordered</span>
+        <span class="badge" style="background:rgba(79,219,148,0.1);color:var(--green)">mutable</span>
+        <span class="badge" style="background:rgba(247,217,79,0.1);color:var(--yellow)">duplicates</span>
+      </div>
+    </div>
+    <div class="type-card" id="card-tuple" onclick="showCard('tuple')" style="border-color:var(--tuple)">
+      <h4 style="color:var(--tuple)">tuple ( )</h4>
+      <p>Ordered · Immutable · Duplicates OK</p>
+      <div style="margin-top:10px">
+        <span class="badge" style="background:rgba(79,142,247,0.15);color:var(--list)">ordered</span>
+        <span class="badge" style="background:rgba(247,77,106,0.1);color:var(--red)">immutable</span>
+        <span class="badge" style="background:rgba(247,217,79,0.1);color:var(--yellow)">duplicates</span>
+      </div>
+    </div>
+    <div class="type-card" id="card-set" onclick="showCard('set')" style="border-color:var(--set)">
+      <h4 style="color:var(--set)">set { }</h4>
+      <p>Unordered · Mutable · Unique only</p>
+      <div style="margin-top:10px">
+        <span class="badge" style="background:rgba(247,148,79,0.1);color:var(--orange)">unordered</span>
+        <span class="badge" style="background:rgba(79,219,148,0.1);color:var(--green)">mutable</span>
+        <span class="badge" style="background:rgba(247,77,106,0.1);color:var(--red)">unique only</span>
+      </div>
+    </div>
+    <div class="type-card" id="card-dict" onclick="showCard('dict')" style="border-color:var(--dict)">
+      <h4 style="color:var(--dict)">dict { k: v }</h4>
+      <p>Ordered · Mutable · Unique keys</p>
+      <div style="margin-top:10px">
+        <span class="badge" style="background:rgba(79,142,247,0.15);color:var(--list)">ordered</span>
+        <span class="badge" style="background:rgba(79,219,148,0.1);color:var(--green)">mutable</span>
+        <span class="badge" style="background:rgba(247,148,79,0.1);color:var(--dict)">key-value</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="card-detail" class="box" style="min-height:160px">
+    <span style="color:var(--muted)">← Click a type card above to see details</span>
+  </div>
+
+  <div class="box">
+    <h3>Decision guide — answer these questions</h3>
+    <svg width="100%" viewBox="0 0 700 220" style="max-width:700px;display:block;margin:auto">
+      <defs>
+        <marker id="da" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#4f8ef7"/>
+        </marker>
+      </defs>
+      <!-- Q1 -->
+      <rect x="210" y="10" width="220" height="38" rx="8" fill="rgba(79,142,247,0.1)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <text x="320" y="29" text-anchor="middle" fill="#4f8ef7" font-size="11" font-weight="600">Is it a key → value mapping?</text>
+      <text x="320" y="43" text-anchor="middle" fill="#8b8fa8" font-size="10">(invoice record, API response, config)</text>
+
+      <!-- yes → dict -->
+      <line x1="430" y1="29" x2="560" y2="29" stroke="#f7944f" stroke-width="1.5" marker-end="url(#da)"/>
+      <text x="495" y="22" fill="#f7944f" font-size="9">YES</text>
+      <rect x="560" y="12" width="80" height="34" rx="8" fill="rgba(247,148,79,0.15)" stroke="#f7944f" stroke-width="2"/>
+      <text x="600" y="34" text-anchor="middle" fill="#f7944f" font-size="13" font-weight="700">dict</text>
+
+      <!-- no → Q2 -->
+      <line x1="320" y1="48" x2="320" y2="80" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#da)"/>
+      <text x="327" y="67" fill="#8b8fa8" font-size="9">NO</text>
+      <rect x="150" y="80" width="260" height="38" rx="8" fill="rgba(79,142,247,0.1)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <text x="280" y="97" text-anchor="middle" fill="#4f8ef7" font-size="11" font-weight="600">Do you need unique items only, or</text>
+      <text x="280" y="111" text-anchor="middle" fill="#4f8ef7" font-size="11" font-weight="600">set algebra (union / intersection)?</text>
+
+      <!-- yes → set -->
+      <line x1="410" y1="99" x2="560" y2="99" stroke="#4fdb94" stroke-width="1.5" marker-end="url(#da)"/>
+      <text x="485" y="92" fill="#4fdb94" font-size="9">YES</text>
+      <rect x="560" y="82" width="80" height="34" rx="8" fill="rgba(79,219,148,0.15)" stroke="#4fdb94" stroke-width="2"/>
+      <text x="600" y="104" text-anchor="middle" fill="#4fdb94" font-size="13" font-weight="700">set</text>
+
+      <!-- no → Q3 -->
+      <line x1="280" y1="118" x2="280" y2="150" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#da)"/>
+      <text x="287" y="137" fill="#8b8fa8" font-size="9">NO</text>
+      <rect x="130" y="150" width="260" height="38" rx="8" fill="rgba(79,142,247,0.1)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <text x="260" y="167" text-anchor="middle" fill="#4f8ef7" font-size="11" font-weight="600">Must the data never change after</text>
+      <text x="260" y="181" text-anchor="middle" fill="#4f8ef7" font-size="11" font-weight="600">creation? (use as dict key?)</text>
+
+      <!-- yes → tuple -->
+      <line x1="390" y1="169" x2="560" y2="169" stroke="#a855f7" stroke-width="1.5" marker-end="url(#da)"/>
+      <text x="475" y="162" fill="#a855f7" font-size="9">YES</text>
+      <rect x="560" y="152" width="80" height="34" rx="8" fill="rgba(168,85,247,0.15)" stroke="#a855f7" stroke-width="2"/>
+      <text x="600" y="174" text-anchor="middle" fill="#a855f7" font-size="13" font-weight="700">tuple</text>
+
+      <!-- no → list -->
+      <line x1="260" y1="188" x2="260" y2="207" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#da)"/>
+      <text x="267" y="202" fill="#8b8fa8" font-size="9">NO</text>
+      <rect x="200" y="207" width="80" height="8" rx="4" fill="rgba(79,142,247,0.15)" stroke="#4f8ef7" stroke-width="1"/>
+      <text x="260" y="216" text-anchor="middle" fill="#4f8ef7" font-size="10" font-weight="700">Use list</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 2 — OPERATIONS EXPLORER
+══════════════════════════════════════════════════════ -->
+<div id="panel-ops" class="panel">
+  <h2>Operations Explorer</h2>
+  <p>Select a type and an operation group to see the syntax and example output.</p>
+
+  <div class="btn-row">
+    <button class="btn" id="btn-list"  onclick="selectType('list')">list [ ]</button>
+    <button class="btn" id="btn-tuple" onclick="selectType('tuple')">tuple ( )</button>
+    <button class="btn" id="btn-set"   onclick="selectType('set')">set { }</button>
+    <button class="btn" id="btn-dict"  onclick="selectType('dict')">dict { k:v }</button>
+  </div>
+
+  <div class="btn-row" id="op-groups" style="margin-bottom:0"></div>
+
+  <div class="box" style="margin-top:16px">
+    <div class="grid2">
+      <div>
+        <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:10px">CODE</div>
+        <pre id="ops-code" style="min-height:200px">← Select a type above</pre>
+      </div>
+      <div>
+        <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:10px">OUTPUT / NOTES</div>
+        <pre id="ops-output" style="min-height:200px"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 3 — SET ALGEBRA
+══════════════════════════════════════════════════════ -->
+<div id="panel-set" class="panel">
+  <h2>Set Algebra — Visualised</h2>
+  <p>Sets support mathematical operations on collections. Click each operation to see which invoice IDs it returns and what the SAP FI use case is.</p>
+
+  <div class="btn-row">
+    <button class="btn" onclick="showSetOp('union')">Union |</button>
+    <button class="btn" onclick="showSetOp('intersection')">Intersection &amp;</button>
+    <button class="btn" onclick="showSetOp('diff_a')">Difference A−B</button>
+    <button class="btn" onclick="showSetOp('diff_b')">Difference B−A</button>
+    <button class="btn" onclick="showSetOp('sym')">Symmetric ^</button>
+  </div>
+
+  <div class="box">
+    <div class="grid2" style="margin-bottom:20px">
+      <div style="text-align:center">
+        <div style="font-size:0.85rem;font-weight:600;color:var(--blue);margin-bottom:8px">Set A — classified</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center" id="set-a">
+          <span class="badge" style="background:rgba(79,142,247,0.15);color:var(--blue);font-size:0.82rem;padding:5px 12px">INV-001</span>
+          <span class="badge" style="background:rgba(79,142,247,0.15);color:var(--blue);font-size:0.82rem;padding:5px 12px">INV-002</span>
+          <span class="badge" style="background:rgba(79,142,247,0.15);color:var(--blue);font-size:0.82rem;padding:5px 12px">INV-003</span>
+          <span class="badge" style="background:rgba(79,142,247,0.15);color:var(--blue);font-size:0.82rem;padding:5px 12px">INV-004</span>
+        </div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:0.85rem;font-weight:600;color:var(--orange);margin-bottom:8px">Set B — failed / errors</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center" id="set-b">
+          <span class="badge" style="background:rgba(247,148,79,0.15);color:var(--orange);font-size:0.82rem;padding:5px 12px">INV-003</span>
+          <span class="badge" style="background:rgba(247,148,79,0.15);color:var(--orange);font-size:0.82rem;padding:5px 12px">INV-005</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="set-result-box" style="background:var(--surface2);border-radius:8px;padding:20px;text-align:center;min-height:100px">
+      <span style="color:var(--muted)">← Click an operation</span>
+    </div>
+
+    <div id="set-sap" class="sap" style="margin-top:16px;display:none"></div>
+  </div>
+
+  <div class="box">
+    <h3>Venn diagram</h3>
+    <svg width="100%" viewBox="0 0 500 180" style="max-width:500px;display:block;margin:auto">
+      <!-- circle A -->
+      <circle cx="190" cy="90" r="80" fill="rgba(79,142,247,0.12)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <!-- circle B -->
+      <circle cx="310" cy="90" r="80" fill="rgba(247,148,79,0.12)" stroke="#f7944f" stroke-width="1.5"/>
+      <!-- labels -->
+      <text x="140" y="70" text-anchor="middle" fill="#4f8ef7" font-size="11" font-weight="600">A only</text>
+      <text x="140" y="84" text-anchor="middle" fill="#4f8ef7" font-size="10">INV-001</text>
+      <text x="140" y="97" text-anchor="middle" fill="#4f8ef7" font-size="10">INV-002</text>
+      <text x="140" y="110" text-anchor="middle" fill="#4f8ef7" font-size="10">INV-004</text>
+      <text x="250" y="84" text-anchor="middle" fill="#4fdb94" font-size="10" font-weight="600">A ∩ B</text>
+      <text x="250" y="97" text-anchor="middle" fill="#4fdb94" font-size="10">INV-003</text>
+      <text x="360" y="84" text-anchor="middle" fill="#f7944f" font-size="10" font-weight="600">B only</text>
+      <text x="360" y="97" text-anchor="middle" fill="#f7944f" font-size="10">INV-005</text>
+      <text x="130" y="20" text-anchor="middle" fill="#4f8ef7" font-size="12" font-weight="700">A</text>
+      <text x="370" y="20" text-anchor="middle" fill="#f7944f" font-size="12" font-weight="700">B</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PANEL 4 — AI PIPELINE VIEW
+══════════════════════════════════════════════════════ -->
+<div id="panel-pipeline" class="panel">
+  <h2>AI Pipeline — Data Types in Action</h2>
+  <p>Traces one invoice from arrival to classification, showing which data type carries the data at each stage and why.</p>
+
+  <div class="box">
+    <svg width="100%" viewBox="0 0 700 310" style="max-width:700px;display:block;margin:auto">
+      <defs>
+        <marker id="pa" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#4f8ef7"/>
+        </marker>
+      </defs>
+
+      <!-- Stage boxes -->
+      <!-- Stage 1: ERP feed arrives -->
+      <rect x="20" y="10" width="150" height="56" rx="8" fill="rgba(247,148,79,0.1)" stroke="#f7944f" stroke-width="1.5"/>
+      <text x="95" y="30" text-anchor="middle" fill="#f7944f" font-size="10" font-weight="600">1. ERP feed arrives</text>
+      <text x="95" y="45" text-anchor="middle" fill="#8b8fa8" font-size="9">dict per invoice</text>
+      <text x="95" y="58" text-anchor="middle" fill="#8b8fa8" font-size="9">{id, vendor, amount}</text>
+
+      <!-- Stage 2: Dedup check -->
+      <rect x="20" y="100" width="150" height="56" rx="8" fill="rgba(79,219,148,0.1)" stroke="#4fdb94" stroke-width="1.5"/>
+      <text x="95" y="120" text-anchor="middle" fill="#4fdb94" font-size="10" font-weight="600">2. Dedup check</text>
+      <text x="95" y="135" text-anchor="middle" fill="#8b8fa8" font-size="9">set of processed IDs</text>
+      <text x="95" y="148" text-anchor="middle" fill="#8b8fa8" font-size="9">O(1) lookup</text>
+
+      <!-- Stage 3: Batch list -->
+      <rect x="20" y="190" width="150" height="56" rx="8" fill="rgba(79,142,247,0.1)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <text x="95" y="210" text-anchor="middle" fill="#4f8ef7" font-size="10" font-weight="600">3. Build batch</text>
+      <text x="95" y="225" text-anchor="middle" fill="#8b8fa8" font-size="9">list of dicts</text>
+      <text x="95" y="238" text-anchor="middle" fill="#8b8fa8" font-size="9">[{id, text}, ...]</text>
+
+      <!-- arrows left column -->
+      <line x1="95" y1="66" x2="95" y2="98" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#pa)"/>
+      <line x1="95" y1="156" x2="95" y2="188" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#pa)"/>
+      <line x1="170" y1="218" x2="260" y2="218" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#pa)"/>
+
+      <!-- Stage 4: LLM call -->
+      <rect x="260" y="190" width="150" height="56" rx="8" fill="rgba(168,85,247,0.1)" stroke="#a855f7" stroke-width="1.5"/>
+      <text x="335" y="210" text-anchor="middle" fill="#a855f7" font-size="10" font-weight="600">4. LLM classify</text>
+      <text x="335" y="225" text-anchor="middle" fill="#8b8fa8" font-size="9">tuple cache key</text>
+      <text x="335" y="238" text-anchor="middle" fill="#8b8fa8" font-size="9">(vendor_id, text_hash)</text>
+
+      <!-- Stage 5: Parse response -->
+      <line x1="410" y1="218" x2="500" y2="218" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#pa)"/>
+      <rect x="500" y="190" width="150" height="56" rx="8" fill="rgba(247,148,79,0.1)" stroke="#f7944f" stroke-width="1.5"/>
+      <text x="575" y="210" text-anchor="middle" fill="#f7944f" font-size="10" font-weight="600">5. Parse JSON</text>
+      <text x="575" y="225" text-anchor="middle" fill="#8b8fa8" font-size="9">dict from json.loads()</text>
+      <text x="575" y="238" text-anchor="middle" fill="#8b8fa8" font-size="9">{category, confidence}</text>
+
+      <!-- Stage 6: Results -->
+      <line x1="575" y1="246" x2="575" y2="265" stroke="#4f8ef7" stroke-width="1.5"/>
+      <line x1="575" y1="265" x2="335" y2="265" stroke="#4f8ef7" stroke-width="1.5"/>
+      <line x1="335" y1="265" x2="335" y2="246" stroke="#4f8ef7" stroke-width="1.5"/>
+      <line x1="335" y1="265" x2="95"  y2="265" stroke="#4f8ef7" stroke-width="1.5"/>
+      <line x1="95"  y1="265" x2="95"  y2="280" stroke="#4f8ef7" stroke-width="1.5" marker-end="url(#pa)"/>
+
+      <rect x="20" y="280" width="150" height="26" rx="6" fill="rgba(79,219,148,0.1)" stroke="#4fdb94" stroke-width="1.5"/>
+      <text x="95" y="298" text-anchor="middle" fill="#4fdb94" font-size="10" font-weight="600">6. Results: list[dict]</text>
+
+      <!-- Legend -->
+      <rect x="260" y="10" width="420" height="150" rx="8" fill="var(--surface2)" stroke="var(--border)" stroke-width="1"/>
+      <text x="470" y="32" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="600">Why each type</text>
+      <text x="275" y="55" fill="#f7944f" font-size="10" font-weight="600">dict</text>
+      <text x="315" y="55" fill="var(--muted)" font-size="10">— invoice record: named fields, enriched over time</text>
+      <text x="275" y="75" fill="#4fdb94" font-size="10" font-weight="600">set</text>
+      <text x="315" y="75" fill="var(--muted)" font-size="10">— processed IDs: instant lookup, auto-dedup</text>
+      <text x="275" y="95" fill="#4f8ef7" font-size="10" font-weight="600">list</text>
+      <text x="315" y="95" fill="var(--muted)" font-size="10">— batch: ordered, grows with each invoice</text>
+      <text x="275" y="115" fill="#a855f7" font-size="10" font-weight="600">tuple</text>
+      <text x="315" y="115" fill="var(--muted)" font-size="10">— cache key: immutable, hashable pair</text>
+      <text x="275" y="140" fill="var(--muted)" font-size="9">At every stage the type is chosen for a specific</text>
+      <text x="275" y="153" fill="var(--muted)" font-size="9">reason — not by default or habit.</text>
+    </svg>
+  </div>
+
+  <div class="sap">
+    <strong>SAP FI context:</strong> ABC Ltd's classifier receives invoices as dicts, deduplicates with a set, batches them in a list, caches expensive LLM calls with a tuple key, and collects results back into a list of dicts. Each type does exactly one job — the right job.
+  </div>
+</div>
+
+<script>
+  function showPanel(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // ── Panel 1: type cards ──
+  const cardData = {
+    list: {
+      color: '#4f8ef7',
+      title: 'list [ ]',
+      when: 'Ordered collection that grows or shrinks. The default choice for sequences.',
+      props: ['Ordered — index access x[0], slicing x[1:3]', 'Mutable — append, remove, sort', 'Allows duplicates'],
+      ops: ['x.append(v)', 'x.extend([a,b])', 'x.insert(i,v)', 'x.remove(v)', 'x.pop()', 'x.sort()', 'sorted(x)', 'len(x)', 'x.count(v)', 'x.index(v)', 'min(x) / max(x) / sum(x)'],
+      sap: 'Batch of invoices: batch = []\nbatch.append({"id": "INV-001", "text": "..."})\nResults list that grows as each invoice is classified.'
+    },
+    tuple: {
+      color: '#a855f7',
+      title: 'tuple ( )',
+      when: 'Fixed record that must never change. Use when immutability is a guarantee, not a limitation.',
+      props: ['Ordered — index access x[0], slicing x[1:3]', 'Immutable — cannot change after creation', 'Allows duplicates', 'Hashable — can be used as a dictionary key'],
+      ops: ['x[i]', 'x[i:j]', 'len(x)', 'x.count(v)', 'x.index(v)', 'a, b, c = x  (unpack)', 'dict[(k1,k2)] = v  (as key)'],
+      sap: 'GL posting key: key = ("1000", "2024", "001")\ncompany, year, period = key\n\nCache key (immutable → hashable):\ncache[("1000", "2024")] = balance'
+    },
+    set: {
+      color: '#4fdb94',
+      title: 'set { }',
+      when: 'Deduplication, fast membership checks, or set algebra between two collections.',
+      props: ['Unordered — no indexing, no slicing', 'Mutable — add and remove items', 'Unique items only — duplicates silently dropped', 'O(1) membership check (hash-based)'],
+      ops: ['s.add(v)', 's.discard(v)', 's.remove(v)', 's.update([a,b])', 'v in s  (O(1))', 'A | B  (union)', 'A & B  (intersection)', 'A - B  (difference)', 'A ^ B  (symmetric diff)', 'A.issubset(B)', 'A.issuperset(B)'],
+      sap: 'Dedup processed invoices:\nprocessed = set()\nif inv_id in processed: skip\nprocessed.add(inv_id)\n\nValidate LLM category:\nallowed = {"AP_INVOICE", "CREDIT_MEMO"}\nif category not in allowed: → MANUAL_REVIEW'
+    },
+    dict: {
+      color: '#f7944f',
+      title: 'dict { key: value }',
+      when: 'Structured record (invoice, API response, config) or any key → value lookup.',
+      props: ['Ordered by insertion (Python 3.7+)', 'Mutable — add, update, delete keys', 'Unique keys — assigning to existing key overwrites', 'O(1) key lookup (hash-based)', 'Values can be any type, including other dicts'],
+      ops: ['d[k]  (KeyError if missing)', 'd.get(k, default)', 'k in d', 'd[k] = v', 'd.update({k:v})', 'd.pop(k)', 'd.setdefault(k, v)', 'd.keys() / .values() / .items()', 'for k, v in d.items():', '{k: f(v) for k,v in d.items()}'],
+      sap: 'Invoice record enriched over time:\ninv = {"id": "INV-001", "amount": 12500.0}\ninv["category"] = "AP_INVOICE"\ninv["confidence"] = 0.94\ninv.get("retries", 0)'
+    }
+  };
+
+  function showCard(type) {
+    const d = cardData[type];
+    document.getElementById('card-detail').innerHTML =
+      `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+        <div>
+          <div style="color:${d.color};font-weight:700;font-size:1.05rem;margin-bottom:10px">${d.title}</div>
+          <div style="color:var(--muted);font-size:0.84rem;margin-bottom:12px">${d.when}</div>
+          ${d.props.map(p => `<div style="font-size:0.8rem;color:var(--text);margin-bottom:5px">• ${p}</div>`).join('')}
+        </div>
+        <div>
+          <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:10px">KEY OPERATIONS</div>
+          ${d.ops.map(o => `<div style="font-size:0.78rem;color:${d.color};font-family:'Consolas',monospace;margin-bottom:4px">${o}</div>`).join('')}
+        </div>
+        <div>
+          <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:10px">SAP FI EXAMPLE</div>
+          <pre style="font-size:0.76rem;padding:12px;background:var(--bg);border-radius:6px;color:#93bbff;line-height:1.9">${d.sap}</pre>
+        </div>
+      </div>`;
+  }
+
+  // ── Panel 2: operations explorer ──
+  const opsData = {
+    list: {
+      groups: ['Create', 'Read', 'Mutate', 'Search & Sort'],
+      ops: {
+        'Create': {
+          code: `# Empty
+items = []
+
+# Literal
+codes = ["1000", "2000", "3000"]
+
+# From iterable
+from_set = list({"A", "B", "C"})
+
+# Comprehension
+amounts = [100.0 * i for i in range(1, 6)]`,
+          out: `# amounts:
+[100.0, 200.0, 300.0, 400.0, 500.0]`
+        },
+        'Read': {
+          code: `codes = ["1000", "2000", "3000", "4000"]
+
+codes[0]        # first
+codes[-1]       # last
+codes[1:3]      # slice
+codes[::-1]     # reversed copy
+len(codes)      # 4
+"2000" in codes # True`,
+          out: `"1000"
+"4000"
+["2000", "3000"]
+["4000", "3000", "2000", "1000"]
+4
+True`
+        },
+        'Mutate': {
+          code: `items = ["A", "B", "C"]
+
+items.append("D")        # → ["A","B","C","D"]
+items.extend(["E","F"])  # → [...,"E","F"]
+items.insert(0, "Z")     # → ["Z","A",...]
+items.remove("B")        # removes first "B"
+last = items.pop()       # removes and returns last
+items.pop(0)             # removes and returns at index`,
+          out: `After append:  ["A","B","C","D"]
+After extend:  ["A","B","C","D","E","F"]
+After insert:  ["Z","A","B","C","D","E","F"]
+After remove:  ["Z","A","C","D","E","F"]
+pop() returns: "F"
+pop(0) returns: "Z"`
+        },
+        'Search & Sort': {
+          code: `amounts = [1200.0, 500.0, 8750.0, 500.0]
+
+amounts.count(500.0)    # 2
+amounts.index(8750.0)   # 2
+min(amounts)            # 500.0
+max(amounts)            # 8750.0
+sum(amounts)            # 10950.0
+sorted(amounts)         # new list, original unchanged
+amounts.sort()          # sorts in place`,
+          out: `count: 2
+index: 2
+min: 500.0
+max: 8750.0
+sum: 10950.0
+sorted: [500.0, 500.0, 1200.0, 8750.0]`
+        }
+      }
+    },
+    tuple: {
+      groups: ['Create', 'Read & Unpack'],
+      ops: {
+        'Create': {
+          code: `# Literal
+key = ("1000", "2024", "001")
+
+# Single element — trailing comma mandatory
+one = ("1000",)       # tuple
+not_one = ("1000")    # just a string!
+
+# From list
+t = tuple(["A","B","C"])
+
+# Multiple return values
+def stats(data):
+    return min(data), max(data), sum(data)
+lo, hi, total = stats([1,2,3])`,
+          out: `type(one)     → <class 'tuple'>
+type(not_one) → <class 'str'>
+
+lo=1, hi=3, total=6`
+        },
+        'Read & Unpack': {
+          code: `key = ("1000", "2024", "001")
+
+key[0]            # "1000"
+key[-1]           # "001"
+key[0:2]          # ("1000","2024")
+len(key)          # 3
+"2024" in key     # True
+
+# Unpack
+company, year, period = key
+
+# As dict key (lists cannot do this)
+cache = {}
+cache[("1000","2024")] = 999.0`,
+          out: `"1000"
+"001"
+("1000", "2024")
+3
+True
+company="1000", year="2024"
+
+cache[("1000","2024")] → 999.0`
+        }
+      }
+    },
+    set: {
+      groups: ['Create', 'Mutate', 'Set Algebra', 'Membership'],
+      ops: {
+        'Create': {
+          code: `# Literal
+cats = {"AP_INVOICE","CREDIT_MEMO","SR"}
+
+# Empty set — must use set(), NOT {}
+empty = set()         # {}  would create a dict!
+
+# From list — deduplication automatic
+raw = ["A","B","A","A","C","B"]
+unique = set(raw)     # {"A","B","C"}
+print(len(raw) - len(unique), "duplicates removed")`,
+          out: `unique: {"A","B","C"}
+3 duplicates removed`
+        },
+        'Mutate': {
+          code: `s = {"AP_INVOICE", "CREDIT_MEMO"}
+
+s.add("SERVICE_RECEIPT")      # add one
+s.update(["MANUAL","AP_INVOICE"]) # add many
+s.discard("MISSING")          # no error if absent
+s.remove("CREDIT_MEMO")       # KeyError if absent
+s.clear()                     # empties the set`,
+          out: `add:     {"AP_INVOICE","CREDIT_MEMO","SERVICE_RECEIPT"}
+update:  {...,"MANUAL"}  (AP_INVOICE not duplicated)
+discard: no error raised
+remove:  {"AP_INVOICE","SERVICE_RECEIPT","MANUAL"}
+clear:   set()`
+        },
+        'Set Algebra': {
+          code: `A = {"INV-001","INV-002","INV-003","INV-004"}
+B = {"INV-003","INV-005"}
+
+A | B    # union
+A & B    # intersection
+A - B    # in A, not in B
+B - A    # in B, not in A
+A ^ B    # in exactly one`,
+          out: `union:        {"INV-001","INV-002","INV-003","INV-004","INV-005"}
+intersection: {"INV-003"}
+A - B:        {"INV-001","INV-002","INV-004"}
+B - A:        {"INV-005"}
+symmetric:    {"INV-001","INV-002","INV-004","INV-005"}`
+        },
+        'Membership': {
+          code: `# O(1) for set vs O(n) for list
+large_set  = set(range(1_000_000))
+large_list = list(range(1_000_000))
+
+# Both return True, set is much faster at scale
+999_999 in large_set    # O(1) — hash lookup
+999_999 in large_list   # O(n) — scans each element
+
+# Pattern: track processed IDs
+processed = set()
+for inv_id in incoming:
+    if inv_id in processed:
+        continue
+    processed.add(inv_id)`,
+          out: `set lookup:  O(1) — constant time
+list lookup: O(n) — grows with size
+
+For 1M items:
+  set:  ~microseconds
+  list: ~milliseconds`
+        }
+      }
+    },
+    dict: {
+      groups: ['Create', 'Read', 'Mutate', 'Iterate'],
+      ops: {
+        'Create': {
+          code: `# Literal
+inv = {"id":"INV-001","amount":12500.0}
+
+# Empty
+config = {}
+
+# From pairs
+d = dict([("model","gpt-4o-mini"),
+          ("temperature",0.1)])
+
+# Comprehension
+by_id = {inv["id"]: inv["amount"]
+         for inv in invoice_list}`,
+          out: `d["model"]       → "gpt-4o-mini"
+d["temperature"] → 0.1
+
+by_id:
+{"INV-001": 1200.0, "INV-002": 500.0, ...}`
+        },
+        'Read': {
+          code: `inv = {"id":"INV-001","amount":12500.0}
+
+inv["id"]                  # direct — KeyError if missing
+inv.get("category")        # None if missing — no error
+inv.get("category","UNK")  # custom default
+"amount" in inv            # True — key check`,
+          out: `"INV-001"
+None      ← key "category" does not exist
+"UNK"     ← custom default returned
+True`
+        },
+        'Mutate': {
+          code: `inv = {"id":"INV-001","amount":12500.0}
+
+inv["category"] = "AP_INVOICE"   # add key
+inv["amount"]   = 12750.0        # update key
+
+inv.update({"confidence":0.94,
+            "reviewed": False})
+
+removed = inv.pop("reviewed")    # remove, return
+inv.pop("missing", None)         # safe pop
+
+inv.setdefault("retries", 0)     # set only if absent
+inv.setdefault("retries", 99)    # no effect`,
+          out: `After update: {..., "confidence":0.94, "reviewed":False}
+pop returns: False
+pop missing: None (no KeyError)
+retries:     0  (setdefault set it once)`
+        },
+        'Iterate': {
+          code: `inv = {"id":"INV-001","vendor":"Siemens",
+       "amount":12500.0}
+
+# Keys
+for k in inv:
+    print(k)
+
+# Values
+for v in inv.values():
+    print(v)
+
+# Key-value pairs
+for k, v in inv.items():
+    print(f"{k}: {v}")`,
+          out: `Keys:   id, vendor, amount
+Values: INV-001, Siemens, 12500.0
+
+id: INV-001
+vendor: Siemens
+amount: 12500.0`
+        }
+      }
+    }
+  };
+
+  let currentType = null;
+  function selectType(type) {
+    currentType = type;
+    ['list','tuple','set','dict'].forEach(t => {
+      document.getElementById('btn-'+t).className = 'btn' + (t===type ? ' sel-'+t : '');
+    });
+    const d = opsData[type];
+    const grpEl = document.getElementById('op-groups');
+    grpEl.innerHTML = d.groups.map(g =>
+      `<button class="btn" onclick="selectOp('${g}')">${g}</button>`
+    ).join('');
+    selectOp(d.groups[0]);
+  }
+
+  function selectOp(group) {
+    if (!currentType) return;
+    const op = opsData[currentType].ops[group];
+    if (!op) return;
+    document.querySelectorAll('#op-groups .btn').forEach(b => {
+      b.style.borderColor = b.textContent === group ? 'var(--blue)' : 'var(--border)';
+      b.style.color = b.textContent === group ? 'var(--blue)' : 'var(--muted)';
+    });
+    document.getElementById('ops-code').textContent = op.code;
+    document.getElementById('ops-output').textContent = op.out;
+  }
+
+  selectType('list');
+
+  // ── Panel 3: set algebra ──
+  const setOps = {
+    union:        { label:'A | B — Union', color:'#4fdb94', items:['INV-001','INV-002','INV-003','INV-004','INV-005'], sap:'<strong>Use:</strong> All invoices that are either classified or failed — the complete set processed so far.' },
+    intersection: { label:'A & B — Intersection', color:'#f7d94f', items:['INV-003'], sap:'<strong>Use:</strong> Invoices that were classified but also flagged as failed — indicating a discrepancy worth investigating.' },
+    diff_a:       { label:'A − B — Classified, not failed', color:'#4f8ef7', items:['INV-001','INV-002','INV-004'], sap:'<strong>Use:</strong> Clean classified invoices — classified successfully with no errors. Safe to send to posting.' },
+    diff_b:       { label:'B − A — Failed, not classified', color:'#f74f6a', items:['INV-005'], sap:'<strong>Use:</strong> Invoices that failed but were never classified — entirely unprocessed. Add to manual review queue.' },
+    sym:          { label:'A ^ B — Symmetric difference', color:'#a855f7', items:['INV-001','INV-002','INV-004','INV-005'], sap:'<strong>Use:</strong> Invoices in exactly one set — those that did not appear in both. Highlights discrepancies between two independent feeds.' }
+  };
+
+  function showSetOp(op) {
+    const d = setOps[op];
+    const items = d.items.map(id =>
+      `<span class="badge" style="background:${d.color}22;color:${d.color};font-size:0.85rem;padding:6px 14px;border:1px solid ${d.color}">${id}</span>`
+    ).join('');
+    document.getElementById('set-result-box').innerHTML =
+      `<div style="font-size:0.9rem;font-weight:600;color:${d.color};margin-bottom:12px">${d.label}</div>` +
+      `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${items}</div>`;
+    const sapEl = document.getElementById('set-sap');
+    sapEl.style.display = 'block';
+    sapEl.innerHTML = d.sap;
+  }
+</script>
+</body>
+</html>
