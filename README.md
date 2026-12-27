@@ -1,4 +1,4 @@
-# Advanced-Python Learning — AI-Focused Series
+# Python Learning — AI-Focused Series
 
 Practical Python for developers building AI-powered applications on SAP and cloud platforms. Each chapter introduces a concept needed to understand or build production AI systems, grounded in SAP FI (Financial Accounting) scenarios.
 
@@ -23,6 +23,7 @@ This series starts from those fundamentals and builds toward the patterns that a
 | 05 | [Inheritance](./05-inheritance/README.md) | IS-A relationship, super(), MRO, diamond problem, mixins | ✅ Ready |
 | 06 | [Polymorphism](./06-polymorphism/README.md) | duck typing, implicit interface, type hints vs runtime | ✅ Ready |
 | 07 | [Decorators](./07-decorators/README.md) | decorator anatomy, `*args`/`**kwargs`, stacked decorators, `@tool` | ✅ Ready |
+| 08 | [Async Python](./08-async/README.md) | coroutines, event loop, `await`, `asyncio.gather()`, `asyncio.to_thread()` | ✅ Ready |
 
 The table above will be updated as new chapters are added.
 
@@ -67,4 +68,4 @@ Each chapter follows this structure. Start with `theory.md`, then run the demo t
 
 ## Related Courses
 
-- [fastapi-learning](../fastapi-learning/README.md) — async/await, route handling, middleware; references multithreading concepts from this series
+- [fastapi-learning](../fastapi-learning/README.md) — async/await, route handling, middleware; builds directly on [Chapter 08 — Async](./08-async/README.md) and [Chapter 01 — Multithreading](./01-multithreading/README.md) from this series
