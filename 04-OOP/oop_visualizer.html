@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 04 — OOP: Classes, Objects, and Methods</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #c9d1d9; --muted: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --yellow: #d29922; --red: #f85149;
+    --purple: #bc8cff; --orange: #ffa657; --teal: #39d353;
+    --class-color: #58a6ff; --instance-color: #3fb950;
+    --static-color: #ffa657; --classmethod-color: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+
+  .page-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 32px; }
+  .page-header h1 { font-size: 20px; color: var(--accent); font-weight: 600; }
+  .page-header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); min-height: calc(100vh - 80px); }
+  .panel { background: var(--surface); display: flex; flex-direction: column; }
+  .panel-header { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .panel-header h2 { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.5px; text-transform: uppercase; }
+  .panel-header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .panel-body { padding: 20px; flex: 1; overflow-y: auto; }
+
+  /* shared code block */
+  .code-block { background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 14px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 12px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+  .c-kw { color: #ff7b72; }   /* keyword */
+  .c-fn { color: #d2a8ff; }   /* function/method name */
+  .c-cls { color: #79c0ff; }  /* class name */
+  .c-str { color: #a5d6ff; }  /* string */
+  .c-num { color: #79c0ff; }  /* number */
+  .c-cmt { color: #8b949e; font-style: italic; }  /* comment */
+  .c-dec { color: #ffa657; }  /* decorator */
+  .c-self { color: #3fb950; } /* self / cls */
+  .c-var { color: #c9d1d9; }
+
+  .output-block { background: #010409; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 12px; color: var(--green); line-height: 1.7; margin-top: 8px; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; border: 1px solid var(--border); background: #21262d; color: var(--text); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .btn:hover { background: #30363d; border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #0d1117; border-color: var(--accent); font-weight: 600; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+  .label { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .label-class { background: rgba(88,166,255,0.15); color: var(--class-color); }
+  .label-instance { background: rgba(63,185,80,0.15); color: var(--instance-color); }
+  .label-static { background: rgba(255,166,87,0.15); color: var(--static-color); }
+  .label-classmethod { background: rgba(188,140,255,0.15); color: var(--classmethod-color); }
+
+  .info-box { border-radius: 6px; padding: 12px 14px; margin: 10px 0; font-size: 12px; line-height: 1.6; }
+  .info-blue { background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); }
+  .info-green { background: rgba(63,185,80,0.08); border-left: 3px solid var(--green); }
+  .info-orange { background: rgba(255,166,87,0.08); border-left: 3px solid var(--orange); }
+  .info-purple { background: rgba(188,140,255,0.08); border-left: 3px solid var(--purple); }
+
+  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 8px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  /* =========================================================
+     PANEL 1 — Class Anatomy Explorer
+  ========================================================= */
+  .class-diagram { position: relative; background: #0d1117; border: 2px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .class-diagram .class-header-row { background: rgba(88,166,255,0.12); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .class-diagram .class-header-row:hover { background: rgba(88,166,255,0.2); }
+  .class-diagram .class-header-row .kw { color: #ff7b72; font-family: monospace; font-size: 13px; }
+  .class-diagram .class-header-row .name { color: #79c0ff; font-family: monospace; font-size: 13px; font-weight: 600; }
+  .class-diagram .class-header-row .colon { color: var(--muted); font-family: monospace; }
+
+  .anatomy-row { padding: 9px 16px 9px 32px; border-bottom: 1px solid rgba(48,54,61,0.5); cursor: pointer; transition: background 0.15s; display: flex; align-items: center; gap: 10px; }
+  .anatomy-row:hover { background: rgba(255,255,255,0.03); }
+  .anatomy-row.selected { background: rgba(88,166,255,0.08); }
+  .anatomy-row code { font-family: 'Cascadia Code', monospace; font-size: 12px; flex: 1; }
+
+  .anatomy-detail { padding: 16px; background: rgba(255,255,255,0.02); min-height: 80px; }
+  .anatomy-detail h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .anatomy-detail p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .anatomy-detail .snippet { margin-top: 10px; }
+
+  /* =========================================================
+     PANEL 2 — Object Lifecycle
+  ========================================================= */
+  .lifecycle-stage { border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; position: relative; }
+  .lifecycle-stage:hover { border-color: var(--accent); }
+  .lifecycle-stage.active { border-color: var(--accent); background: rgba(88,166,255,0.06); }
+  .lifecycle-stage .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .lifecycle-stage.active .step-num { background: var(--accent); color: #0d1117; }
+  .lifecycle-stage .step-header { display: flex; align-items: center; gap: 10px; }
+  .lifecycle-stage .step-title { font-size: 13px; font-weight: 600; }
+  .lifecycle-stage .step-body { margin-top: 10px; display: none; }
+  .lifecycle-stage.active .step-body { display: block; }
+
+  .memory-box { border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin-top: 10px; font-family: monospace; font-size: 12px; }
+  .memory-box .mem-title { font-size: 10px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.5px; }
+  .mem-var { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(48,54,61,0.5); }
+  .mem-var:last-child { border-bottom: none; }
+  .mem-key { color: var(--instance-color); min-width: 80px; }
+  .mem-val { color: var(--accent); }
+
+  /* =========================================================
+     PANEL 3 — Instance vs Class Variables
+  ========================================================= */
+  .var-demo { margin-bottom: 20px; }
+  .class-level-box { border: 2px solid var(--class-color); border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+  .class-level-box .box-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--class-color); letter-spacing: 0.5px; margin-bottom: 10px; }
+  .cv-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-family: monospace; font-size: 12px; border-bottom: 1px solid rgba(48,54,61,0.4); }
+  .cv-row:last-child { border-bottom: none; }
+  .cv-name { color: var(--class-color); min-width: 160px; }
+  .cv-val { color: var(--accent); }
+  .cv-badge { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: rgba(88,166,255,0.12); color: var(--class-color); }
+
+  .objects-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .obj-box { border: 2px solid var(--instance-color); border-radius: 8px; padding: 14px; }
+  .obj-box .box-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--instance-color); letter-spacing: 0.5px; margin-bottom: 10px; }
+  .iv-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-family: monospace; font-size: 12px; border-bottom: 1px solid rgba(48,54,61,0.4); }
+  .iv-row:last-child { border-bottom: none; }
+  .iv-name { color: var(--instance-color); min-width: 90px; }
+  .iv-val { color: var(--accent); font-weight: 600; }
+  .iv-badge { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: rgba(63,185,80,0.12); color: var(--instance-color); }
+
+  .pointer-line { text-align: center; color: var(--muted); font-size: 11px; padding: 4px 0; }
+  .arrow-down { color: var(--muted); font-size: 16px; }
+
+  /* =========================================================
+     PANEL 4 — Method Types
+  ========================================================= */
+  .method-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+  .method-tab { background: var(--surface); padding: 10px 8px; text-align: center; cursor: pointer; transition: background 0.15s; }
+  .method-tab:hover { background: rgba(255,255,255,0.03); }
+  .method-tab.active-instance { background: rgba(63,185,80,0.12); }
+  .method-tab.active-static { background: rgba(255,166,87,0.12); }
+  .method-tab.active-classmethod { background: rgba(188,140,255,0.12); }
+  .method-tab .tab-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .method-tab.active-instance .tab-label { color: var(--instance-color); }
+  .method-tab.active-static .tab-label { color: var(--static-color); }
+  .method-tab.active-classmethod .tab-label { color: var(--classmethod-color); }
+  .method-tab .tab-param { font-family: monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .method-detail { display: none; }
+  .method-detail.visible { display: block; }
+  .method-prop { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(48,54,61,0.5); font-size: 12px; }
+  .method-prop:last-child { border-bottom: none; }
+  .prop-label { color: var(--muted); min-width: 160px; flex-shrink: 0; }
+  .prop-val { color: var(--text); }
+  .prop-yes { color: var(--green); }
+  .prop-no { color: var(--red); }
+
+  .comparison-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
+  .comparison-table th { padding: 8px 10px; text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid var(--border); }
+  .comparison-table td { padding: 8px 10px; border-bottom: 1px solid rgba(48,54,61,0.4); vertical-align: top; }
+  .comparison-table tr:last-child td { border-bottom: none; }
+  .t-yes { color: var(--green); }
+  .t-no { color: var(--red); }
+  .t-cls { color: var(--class-color); }
+  .t-inst { color: var(--instance-color); }
+  .t-stat { color: var(--static-color); }
+  .t-cm { color: var(--classmethod-color); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Chapter 04 — OOP: Classes, Objects, and Methods</h1>
+  <p>Class anatomy · Object lifecycle · Instance vs class variables · Instance / static / class methods</p>
+</div>
+
+<div class="panels">
+
+  <!-- ===================================================
+       PANEL 1 — Class Anatomy Explorer
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 1 — Class Anatomy</h2>
+      <p>Click any part of the class to learn what it does</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="class-diagram" id="anatomy-diagram">
+        <!-- class declaration -->
+        <div class="class-header-row" onclick="selectAnatomy('class-decl')">
+          <span class="label label-class">CLASS</span>
+          <span><span class="kw">class </span><span class="name">InvoiceDocument</span><span class="colon">:</span></span>
+        </div>
+
+        <!-- class variables -->
+        <div class="anatomy-row" id="row-classvar" onclick="selectAnatomy('classvar')">
+          <span class="label label-class">CLASS VAR</span>
+          <code><span style="color:#3fb950">COMPANY_CODE</span> = <span style="color:#a5d6ff">"1000"</span></code>
+        </div>
+        <div class="anatomy-row" onclick="selectAnatomy('classvar')">
+          <span class="label label-class">CLASS VAR</span>
+          <code><span style="color:#3fb950">HIGH_VALUE_THRESHOLD</span> = <span style="color:#79c0ff">100_000.00</span></code>
+        </div>
+
+        <!-- __init__ -->
+        <div class="anatomy-row" id="row-init" onclick="selectAnatomy('init')">
+          <span class="label label-instance">__init__</span>
+          <code><span style="color:#ff7b72">def </span><span style="color:#d2a8ff">__init__</span>(<span style="color:#3fb950">self</span>, doc_number, vendor_id, amount)</code>
+        </div>
+
+        <!-- instance variables -->
+        <div class="anatomy-row" id="row-instvar" onclick="selectAnatomy('instvar')">
+          <span class="label label-instance">INST VAR</span>
+          <code><span style="color:#3fb950">self</span>.doc_number = doc_number</code>
+        </div>
+        <div class="anatomy-row" onclick="selectAnatomy('instvar')">
+          <span class="label label-instance">INST VAR</span>
+          <code><span style="color:#3fb950">self</span>.amount = amount</code>
+        </div>
+
+        <!-- instance method -->
+        <div class="anatomy-row" id="row-instmeth" onclick="selectAnatomy('instmeth')">
+          <span class="label label-instance">METHOD</span>
+          <code><span style="color:#ff7b72">def </span><span style="color:#d2a8ff">classify</span>(<span style="color:#3fb950">self</span>) → str</code>
+        </div>
+
+        <!-- static method -->
+        <div class="anatomy-row" id="row-static" onclick="selectAnatomy('static')">
+          <span class="label label-static">STATIC</span>
+          <code><span style="color:#ffa657">@staticmethod</span>  def <span style="color:#d2a8ff">validate_amount</span>(amount)</code>
+        </div>
+
+        <!-- class method -->
+        <div class="anatomy-row" id="row-classmeth" onclick="selectAnatomy('classmeth')">
+          <span class="label label-classmethod">CLASSMETHOD</span>
+          <code><span style="color:#bc8cff">@classmethod</span>  def <span style="color:#d2a8ff">from_dict</span>(<span style="color:#bc8cff">cls</span>, data)</code>
+        </div>
+
+        <!-- detail area -->
+        <div class="anatomy-detail" id="anatomy-detail">
+          <p style="color:var(--muted);">Click any row above to see what it does and when Python uses it.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 2 — Object Lifecycle
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 2 — Object Lifecycle</h2>
+      <p>Step through what happens when you write <code style="color:var(--accent)">computer("i5","16GB","512GB")</code></p>
+    </div>
+    <div class="panel-body">
+
+      <div class="btn-row">
+        <button class="btn" onclick="resetLifecycle()">Reset</button>
+        <button class="btn active" id="btn-next-step" onclick="nextLifecycleStep()">Next Step →</button>
+      </div>
+
+      <div id="lifecycle-stages">
+
+        <div class="lifecycle-stage" id="ls-0">
+          <div class="step-header">
+            <div class="step-num">1</div>
+            <div class="step-title">You write <code style="font-family:monospace;color:var(--accent)">com1 = computer("i5", "16GB", "512GB")</code></div>
+          </div>
+          <div class="step-body">
+            <div class="info-box info-blue">Python sees a class name followed by <code>()</code>. This triggers the object creation sequence. The arguments will be passed to <code>__init__</code>.</div>
+          </div>
+        </div>
+
+        <div class="lifecycle-stage" id="ls-1">
+          <div class="step-header">
+            <div class="step-num">2</div>
+            <div class="step-title"><code style="font-family:monospace;color:var(--orange)">__new__(cls)</code> — the real constructor runs</div>
+          </div>
+          <div class="step-body">
+            <div class="info-box info-orange">Python calls <code>computer.__new__(computer)</code> internally. This allocates memory and returns a blank object. You almost never write <code>__new__</code> yourself — Python handles it.</div>
+            <div class="memory-box">
+              <div class="mem-title">Memory — blank object allocated</div>
+              <div class="mem-var"><span class="mem-key">id(com1)</span><span class="mem-val">0x7f4a2b3c → empty</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lifecycle-stage" id="ls-2">
+          <div class="step-header">
+            <div class="step-num">3</div>
+            <div class="step-title"><code style="font-family:monospace;color:var(--instance-color)">__init__(self, "i5", "16GB", "512GB")</code> runs</div>
+          </div>
+          <div class="step-body">
+            <div class="info-box info-green">The blank object is passed as <code>self</code>. <code>__init__</code> assigns the arguments to instance variables on that object. This is NOT the constructor — it is the initializer.</div>
+            <div class="memory-box">
+              <div class="mem-title">Memory — instance variables assigned</div>
+              <div class="mem-var"><span class="mem-key">self.cpu</span><span class="mem-val">"i5"</span></div>
+              <div class="mem-var"><span class="mem-key">self.ram</span><span class="mem-val">"16GB"</span></div>
+              <div class="mem-var"><span class="mem-key">self.ssd</span><span class="mem-val">"512GB"</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lifecycle-stage" id="ls-3">
+          <div class="step-header">
+            <div class="step-num">4</div>
+            <div class="step-title">Object assigned to <code style="font-family:monospace;color:var(--accent)">com1</code> — ready to use</div>
+          </div>
+          <div class="step-body">
+            <div class="info-box info-blue">The fully-initialised object is returned and assigned to <code>com1</code>. You can now call methods on it.</div>
+            <div class="code-block"><span class="c-var">com1</span>.<span class="c-fn">config</span>()  <span class="c-cmt"># → config: i5 | 16GB | 512GB</span>
+<span class="c-fn">print</span>(<span class="c-var">com1</span>.<span class="c-var">cpu</span>)  <span class="c-cmt"># → i5</span></div>
+          </div>
+        </div>
+
+        <div class="lifecycle-stage" id="ls-4">
+          <div class="step-header">
+            <div class="step-num">5</div>
+            <div class="step-title">Create a second object — <code style="font-family:monospace;color:var(--accent)">com2</code> is completely independent</div>
+          </div>
+          <div class="step-body">
+            <div class="info-box info-green">Steps 1–4 repeat for <code>com2</code>. It gets its own memory. Changing <code>com2.cpu</code> does not affect <code>com1.cpu</code>.</div>
+            <div class="memory-box">
+              <div class="mem-title">com1 memory</div>
+              <div class="mem-var"><span class="mem-key">self.cpu</span><span class="mem-val">"i5"</span></div>
+              <div class="mem-var"><span class="mem-key">self.ram</span><span class="mem-val">"16GB"</span></div>
+            </div>
+            <div class="memory-box" style="border-color:var(--purple)">
+              <div class="mem-title" style="color:var(--purple)">com2 memory — separate</div>
+              <div class="mem-var"><span class="mem-key" style="color:var(--purple)">self.cpu</span><span class="mem-val">"i9"</span></div>
+              <div class="mem-var"><span class="mem-key" style="color:var(--purple)">self.ram</span><span class="mem-val">"96GB"</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 3 — Instance vs Class Variables
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 3 — Instance vs Class Variables</h2>
+      <p>Class variables are shared; instance variables are per-object</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="info-box info-blue" style="margin-bottom:16px">
+        <strong>Reading rule:</strong> Blue = class variable (one copy, shared by all). Green = instance variable (each object has its own copy).
+      </div>
+
+      <!-- Class-level shared box -->
+      <div class="class-level-box">
+        <div class="box-title">InvoiceDocument class — shared by ALL instances</div>
+        <div class="cv-row">
+          <span class="cv-name">COMPANY_CODE</span>
+          <span class="cv-val">"1000"</span>
+          <span class="cv-badge">shared</span>
+        </div>
+        <div class="cv-row">
+          <span class="cv-name">FISCAL_YEAR</span>
+          <span class="cv-val">"2024"</span>
+          <span class="cv-badge">shared</span>
+        </div>
+        <div class="cv-row">
+          <span class="cv-name">HIGH_VALUE_THRESHOLD</span>
+          <span class="cv-val">100_000.00</span>
+          <span class="cv-badge">shared</span>
+        </div>
+      </div>
+
+      <div class="pointer-line">
+        <div class="arrow-down">↙</div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <div class="arrow-down">↘</div>
+      </div>
+
+      <!-- Two objects side by side -->
+      <div class="objects-row">
+        <div class="obj-box">
+          <div class="box-title">inv1 — own copy</div>
+          <div class="iv-row">
+            <span class="iv-name">doc_number</span>
+            <span class="iv-val">"1800123456"</span>
+          </div>
+          <div class="iv-row">
+            <span class="iv-name">vendor_id</span>
+            <span class="iv-val">"V-1234"</span>
+          </div>
+          <div class="iv-row">
+            <span class="iv-name">amount</span>
+            <span class="iv-val">15,000.00</span>
+          </div>
+          <div class="iv-row">
+            <span class="iv-name">doc_type</span>
+            <span class="iv-val">"ZR"</span>
+          </div>
+          <div style="margin-top:8px; font-size:11px; color:var(--muted)">
+            Inherits: COMPANY_CODE="1000"
+          </div>
+        </div>
+        <div class="obj-box" style="border-color:var(--purple)">
+          <div class="box-title" style="color:var(--purple)">inv2 — own copy</div>
+          <div class="iv-row">
+            <span class="iv-name" style="color:var(--purple)">doc_number</span>
+            <span class="iv-val">"1800123457"</span>
+          </div>
+          <div class="iv-row">
+            <span class="iv-name" style="color:var(--purple)">vendor_id</span>
+            <span class="iv-val">"V-9999"</span>
+          </div>
+          <div class="iv-row">
+            <span class="iv-name" style="color:var(--purple)">amount</span>
+            <span class="iv-val" style="color:var(--red)">250,000.00</span>
+          </div>
+          <div class="iv-row">
+            <span class="iv-name" style="color:var(--purple)">doc_type</span>
+            <span class="iv-val">"DR"</span>
+          </div>
+          <div style="margin-top:8px; font-size:11px; color:var(--muted)">
+            Inherits: COMPANY_CODE="1000"
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="section-title">Pitfall: shadow variable</div>
+      <div class="info-box info-orange">
+        Writing <code>inv1.COMPANY_CODE = "2000"</code> does NOT change the class variable. Python creates a <em>new instance variable</em> on <code>inv1</code> that shadows the class one for that object only. Use <code>InvoiceDocument.COMPANY_CODE = "2000"</code> to change it for all objects.
+      </div>
+      <div class="code-block"><span class="c-cmt"># Wrong — creates instance shadow on inv1 only</span>
+<span class="c-var">inv1</span>.<span class="c-var">COMPANY_CODE</span> = <span class="c-str">"2000"</span>
+<span class="c-fn">print</span>(<span class="c-var">inv2</span>.<span class="c-var">COMPANY_CODE</span>)   <span class="c-cmt"># still "1000"</span>
+
+<span class="c-cmt"># Correct — changes the class variable for everyone</span>
+<span class="c-cls">InvoiceDocument</span>.<span class="c-var">COMPANY_CODE</span> = <span class="c-str">"2000"</span>
+<span class="c-fn">print</span>(<span class="c-var">inv2</span>.<span class="c-var">COMPANY_CODE</span>)   <span class="c-cmt"># now "2000"</span></div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================
+       PANEL 4 — Method Types
+  ==================================================== -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Panel 4 — Method Types</h2>
+      <p>Instance method · Static method · Class method — click to compare</p>
+    </div>
+    <div class="panel-body">
+
+      <div class="method-tabs" id="method-tabs">
+        <div class="method-tab active-instance" id="tab-inst" onclick="showMethodType('inst')">
+          <div class="tab-label" style="color:var(--instance-color)">Instance</div>
+          <div class="tab-param">first param: self</div>
+        </div>
+        <div class="method-tab" id="tab-static" onclick="showMethodType('static')">
+          <div class="tab-label" style="color:var(--muted)">Static</div>
+          <div class="tab-param">no self / cls</div>
+        </div>
+        <div class="method-tab" id="tab-cm" onclick="showMethodType('cm')">
+          <div class="tab-label" style="color:var(--muted)">Class</div>
+          <div class="tab-param">first param: cls</div>
+        </div>
+      </div>
+
+      <!-- Instance method detail -->
+      <div class="method-detail visible" id="detail-inst">
+        <div class="info-box info-green">
+          <strong style="color:var(--instance-color)">Instance method</strong> — the default. Receives the object as <code>self</code>. Can read and write both instance variables and class variables. Used for all business logic that depends on the object's state.
+        </div>
+        <div class="code-block"><span class="c-kw">class </span><span class="c-cls">InvoiceDocument</span>:
+    <span class="c-kw">def </span><span class="c-fn">classify</span>(<span class="c-self">self</span>) <span class="c-kw">-></span> str:
+        <span class="c-kw">if </span><span class="c-self">self</span>.<span class="c-var">amount</span> > <span class="c-num">100_000</span>:
+            <span class="c-kw">return </span><span class="c-str">"HIGH_VALUE"</span>
+        <span class="c-kw">return </span><span class="c-str">"STANDARD"</span>
+
+<span class="c-var">inv</span> = <span class="c-cls">InvoiceDocument</span>(<span class="c-str">"1800"</span>, <span class="c-str">"V-1"</span>, <span class="c-num">250_000</span>, <span class="c-str">"ZR"</span>)
+<span class="c-var">inv</span>.<span class="c-fn">classify</span>()  <span class="c-cmt"># "HIGH_VALUE"</span></div>
+        <div class="output-block">HIGH_VALUE</div>
+        <div style="margin-top:12px">
+          <div class="method-prop"><span class="prop-label">Decorator required?</span><span class="prop-val">None (default)</span></div>
+          <div class="method-prop"><span class="prop-label">Access instance state?</span><span class="prop-val prop-yes">Yes — via self.xxx</span></div>
+          <div class="method-prop"><span class="prop-label">Access class state?</span><span class="prop-val prop-yes">Yes — via ClassName.xxx</span></div>
+          <div class="method-prop"><span class="prop-label">Call syntax</span><span class="prop-val"><code>inv.classify()</code></span></div>
+          <div class="method-prop"><span class="prop-label">Use when</span><span class="prop-val">Business logic that reads or modifies the object's data</span></div>
+        </div>
+      </div>
+
+      <!-- Static method detail -->
+      <div class="method-detail" id="detail-static">
+        <div class="info-box info-orange">
+          <strong style="color:var(--static-color)">Static method</strong> — a utility function that logically belongs with the class but needs neither instance state nor class state. No <code>self</code>, no <code>cls</code>. Can be called without creating an object.
+        </div>
+        <div class="code-block"><span class="c-kw">class </span><span class="c-cls">InvoiceDocument</span>:
+    <span class="c-dec">@staticmethod</span>
+    <span class="c-kw">def </span><span class="c-fn">validate_amount</span>(amount: float) <span class="c-kw">-></span> bool:
+        <span class="c-kw">return </span><span class="c-fn">isinstance</span>(amount, (int, float)) <span class="c-kw">and </span>amount > <span class="c-num">0</span>
+
+<span class="c-cmt"># No object needed</span>
+<span class="c-cls">InvoiceDocument</span>.<span class="c-fn">validate_amount</span>(<span class="c-num">15_000</span>)  <span class="c-cmt"># True</span>
+<span class="c-cls">InvoiceDocument</span>.<span class="c-fn">validate_amount</span>(<span class="c-num">-500</span>)    <span class="c-cmt"># False</span></div>
+        <div class="output-block">True
+False</div>
+        <div style="margin-top:12px">
+          <div class="method-prop"><span class="prop-label">Decorator required?</span><span class="prop-val"><code>@staticmethod</code></span></div>
+          <div class="method-prop"><span class="prop-label">Access instance state?</span><span class="prop-val prop-no">No</span></div>
+          <div class="method-prop"><span class="prop-label">Access class state?</span><span class="prop-val prop-no">No</span></div>
+          <div class="method-prop"><span class="prop-label">Call syntax</span><span class="prop-val"><code>InvoiceDocument.validate_amount(x)</code></span></div>
+          <div class="method-prop"><span class="prop-label">Use when</span><span class="prop-val">Pure validation, format conversion, or utility logic with no state</span></div>
+        </div>
+      </div>
+
+      <!-- Class method detail -->
+      <div class="method-detail" id="detail-cm">
+        <div class="info-box info-purple">
+          <strong style="color:var(--classmethod-color)">Class method</strong> — receives the class as <code>cls</code> (not an instance as <code>self</code>). Primary use: <strong>alternative constructors</strong> (factory methods that build objects from different input formats).
+        </div>
+        <div class="code-block"><span class="c-kw">class </span><span class="c-cls">InvoiceDocument</span>:
+    <span class="c-dec">@classmethod</span>
+    <span class="c-kw">def </span><span class="c-fn">from_dict</span>(<span class="c-self">cls</span>, data: dict):
+        <span class="c-cmt"># cls is InvoiceDocument — calls the constructor</span>
+        <span class="c-kw">return </span><span class="c-self">cls</span>(data[<span class="c-str">"doc_number"</span>],
+                  data[<span class="c-str">"vendor_id"</span>],
+                  data[<span class="c-str">"amount"</span>],
+                  data[<span class="c-str">"doc_type"</span>])
+
+<span class="c-var">llm_resp</span> = {<span class="c-str">"doc_number"</span>: <span class="c-str">"1800"</span>, <span class="c-str">"vendor_id"</span>: <span class="c-str">"V-1"</span>,
+            <span class="c-str">"amount"</span>: <span class="c-num">8500</span>, <span class="c-str">"doc_type"</span>: <span class="c-str">"KR"</span>}
+<span class="c-var">inv</span> = <span class="c-cls">InvoiceDocument</span>.<span class="c-fn">from_dict</span>(<span class="c-var">llm_resp</span>)</div>
+        <div class="output-block">InvoiceDocument(1800, V-1, 8500, KR)</div>
+        <div style="margin-top:12px">
+          <div class="method-prop"><span class="prop-label">Decorator required?</span><span class="prop-val"><code>@classmethod</code></span></div>
+          <div class="method-prop"><span class="prop-label">Access instance state?</span><span class="prop-val prop-no">No</span></div>
+          <div class="method-prop"><span class="prop-label">Access class state?</span><span class="prop-val prop-yes">Yes — via cls.xxx</span></div>
+          <div class="method-prop"><span class="prop-label">Call syntax</span><span class="prop-val"><code>InvoiceDocument.from_dict(data)</code></span></div>
+          <div class="method-prop"><span class="prop-label">Use when</span><span class="prop-val">Alternative constructors — build an object from JSON, DB row, or any other input format</span></div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="section-title">Quick comparison table</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:8px">All three method types live inside a class — they differ only in what they receive as their first parameter.</p>
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Aspect</th>
+            <th class="t-inst">Instance</th>
+            <th class="t-stat">Static</th>
+            <th class="t-cm">Class</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Decorator</td>
+            <td class="t-inst">none</td>
+            <td class="t-stat">@staticmethod</td>
+            <td class="t-cm">@classmethod</td>
+          </tr>
+          <tr>
+            <td>1st param</td>
+            <td class="t-inst">self</td>
+            <td class="t-stat">—</td>
+            <td class="t-cm">cls</td>
+          </tr>
+          <tr>
+            <td>Instance data</td>
+            <td class="t-yes">✓ yes</td>
+            <td class="t-no">✗ no</td>
+            <td class="t-no">✗ no</td>
+          </tr>
+          <tr>
+            <td>Class data</td>
+            <td class="t-yes">✓ yes</td>
+            <td class="t-no">✗ no</td>
+            <td class="t-yes">✓ yes</td>
+          </tr>
+          <tr>
+            <td>Needs an object?</td>
+            <td class="t-yes">yes</td>
+            <td class="t-no">no</td>
+            <td class="t-no">no</td>
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+  </div>
+
+</div><!-- /panels -->
+
+<script>
+// =========================================================
+// PANEL 1 — Class Anatomy Explorer
+// =========================================================
+const anatomyData = {
+  'class-decl': {
+    title: 'class InvoiceDocument:',
+    color: 'var(--class-color)',
+    body: `A class declaration creates a new type. The name <code>InvoiceDocument</code> is now a blueprint you can use to create objects with <code>InvoiceDocument(...)</code>.<br><br>Python convention: class names use <strong>PascalCase</strong>. All variables, methods, and constants you define inside this block belong to the class.`,
+    code: null
+  },
+  'classvar': {
+    title: 'Class variable',
+    color: 'var(--class-color)',
+    body: 'Defined inside the class but <strong>outside any method</strong>. One copy is shared by every object created from this class. Access via <code>InvoiceDocument.COMPANY_CODE</code> or <code>inv.COMPANY_CODE</code>.<br><br>Use for data that is truly the same for all objects: company code, fiscal year, validation constants.',
+    code: `COMPANY_CODE = "1000"  # shared — same for every invoice`
+  },
+  'init': {
+    title: '__init__(self, ...) — the initializer',
+    color: 'var(--instance-color)',
+    body: 'Python calls this automatically when you create an object. Its job: assign starting values to instance variables using <code>self.xxx = value</code>.<br><br><strong>Important:</strong> This is NOT the constructor. <code>__new__</code> (which you rarely touch) creates the object first. <code>__init__</code> then fills it with values.',
+    code: `def __init__(self, doc_number, vendor_id, amount):
+    self.doc_number = doc_number  # → instance variable
+    self.amount = amount`
+  },
+  'instvar': {
+    title: 'Instance variable',
+    color: 'var(--instance-color)',
+    body: 'Created inside <code>__init__</code> using <code>self.name = value</code>. Each object gets its own independent copy. Changing <code>inv1.amount</code> never affects <code>inv2.amount</code>.<br><br>Use for data that is unique per object: document number, vendor ID, amount.',
+    code: `self.doc_number = doc_number  # unique per invoice
+self.amount = amount          # unique per invoice`
+  },
+  'instmeth': {
+    title: 'Instance method',
+    color: 'var(--instance-color)',
+    body: 'A regular method. First parameter is <code>self</code> — the specific object calling it. Can read and write both instance variables (<code>self.xxx</code>) and class variables (<code>InvoiceDocument.xxx</code>).<br><br>This is the right place for all business logic.',
+    code: `def classify(self) -> str:
+    if self.amount > 100_000:
+        return "HIGH_VALUE"
+    return "STANDARD"`
+  },
+  'static': {
+    title: '@staticmethod',
+    color: 'var(--static-color)',
+    body: 'A utility function that lives inside the class but receives no <code>self</code> or <code>cls</code>. Can be called without creating an object: <code>InvoiceDocument.validate_amount(x)</code>.<br><br>Use for pure validation, format helpers, or any logic that does not depend on any object or class state.',
+    code: `@staticmethod
+def validate_amount(amount: float) -> bool:
+    return isinstance(amount, (int, float)) and amount > 0`
+  },
+  'classmeth': {
+    title: '@classmethod',
+    color: 'var(--classmethod-color)',
+    body: 'Receives the class as <code>cls</code> instead of an instance as <code>self</code>. Primary use: alternative constructors (factory methods) that create objects from different input formats.<br><br>The LLM API returns JSON; ACDOCA returns SAP field names. <code>from_dict</code> and <code>from_acdoca_row</code> handle each shape.',
+    code: `@classmethod
+def from_dict(cls, data: dict):
+    return cls(data["doc_number"], data["vendor_id"],
+               data["amount"], data["doc_type"])`
+  }
+};
+
+function selectAnatomy(key) {
+  document.querySelectorAll('.anatomy-row').forEach(r => r.classList.remove('selected'));
+  const data = anatomyData[key];
+  if (!data) return;
+  const detail = document.getElementById('anatomy-detail');
+  detail.innerHTML = `
+    <h3 style="color:${data.color}">${data.title}</h3>
+    <p style="margin-top:6px">${data.body}</p>
+    ${data.code ? `<div class="snippet"><div class="code-block">${data.code}</div></div>` : ''}
+  `;
+  if (key === 'classvar') {
+    document.querySelectorAll('.anatomy-row')[0].classList.add('selected');
+    document.querySelectorAll('.anatomy-row')[1].classList.add('selected');
+  }
+  if (key === 'instvar') {
+    document.querySelectorAll('.anatomy-row')[3].classList.add('selected');
+    document.querySelectorAll('.anatomy-row')[4].classList.add('selected');
+  }
+}
+
+// =========================================================
+// PANEL 2 — Object Lifecycle
+// =========================================================
+let lifecycleStep = -1;
+
+function resetLifecycle() {
+  lifecycleStep = -1;
+  document.querySelectorAll('.lifecycle-stage').forEach((el, i) => {
+    el.classList.remove('active');
+  });
+  document.getElementById('btn-next-step').disabled = false;
+  document.getElementById('btn-next-step').textContent = 'Next Step →';
+}
+
+function nextLifecycleStep() {
+  lifecycleStep++;
+  const stages = document.querySelectorAll('.lifecycle-stage');
+  if (lifecycleStep >= stages.length) {
+    document.getElementById('btn-next-step').disabled = true;
+    return;
+  }
+  stages.forEach((el, i) => {
+    if (i === lifecycleStep) el.classList.add('active');
+  });
+  if (lifecycleStep === stages.length - 1) {
+    document.getElementById('btn-next-step').textContent = 'Done ✓';
+  }
+}
+
+// Auto-start first step
+nextLifecycleStep();
+
+// =========================================================
+// PANEL 4 — Method Types
+// =========================================================
+function showMethodType(type) {
+  ['inst', 'static', 'cm'].forEach(t => {
+    const tab = document.getElementById('tab-' + t);
+    const detail = document.getElementById('detail-' + t);
+    tab.className = 'method-tab';
+    detail.classList.remove('visible');
+  });
+
+  document.getElementById('tab-' + type).classList.add('active-' + (type === 'inst' ? 'instance' : type === 'static' ? 'static' : 'classmethod'));
+  document.getElementById('detail-' + type).classList.add('visible');
+}
+</script>
+
+</body>
+</html>
